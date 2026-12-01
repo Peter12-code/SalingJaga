@@ -1,8 +1,8 @@
 # SalingJaga 🛡️
 > **Tanggap, Bantu, Lindungi** — Platform Komando Tanggap Bencana Terpadu, Pemetaan GIS Real-Time, AI Triage, Pencocokan Keluarga Cerdas, Kamera Forensik Anti-Hoaks, dan Sinkronisasi Lintas Perangkat Berbasis IBM Langflow.
 
-[![Top 25 Finalist](https://img.shields.io/badge/IBM%20SkillsBuild%20National%20Hackathon%202026-Top%2025%20Finalist-0F62FE?style=for-the-badge&logo=ibm&logoColor=white)](https://github.com/Peter12-code/SalingJaga-)
-[![Hacktiv8 x KOMDIGI](https://img.shields.io/badge/Hosted%20by-Hacktiv8%20%C3%97%20KOMDIGI-FF6B00?style=for-the-badge)](https://github.com/Peter12-code/SalingJaga-)
+[![Top 25 Finalist](https://img.shields.io/badge/IBM%20SkillsBuild%20National%20Hackathon%202026-Top%2025%20Finalist-0F62FE?style=for-the-badge&logo=ibm&logoColor=white)](https://github.com/Peter12-code/SalingJaga)
+[![Hacktiv8 x KOMDIGI](https://img.shields.io/badge/Hosted%20by-Hacktiv8%20%C3%97%20KOMDIGI-FF6B00?style=for-the-badge)](https://github.com/Peter12-code/SalingJaga)
 
 [![Vite](https://img.shields.io/badge/Vite-5.x-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
 [![React](https://img.shields.io/badge/React-18.x-61DAFB?logo=react&logoColor=black)](https://react.dev/)
@@ -172,8 +172,8 @@ Platform dilengkapi dengan pembatasan hak akses (*Role-Based Gates*) dengan kred
 
 ### 1. Clone Repository
 ```bash
-git clone https://github.com/Peter12-code/SalingJaga-.git
-cd SalingJaga-
+git clone https://github.com/Peter12-code/SalingJaga.git
+cd SalingJaga
 ```
 
 ### 2. Menjalankan Backend API
@@ -253,7 +253,7 @@ LANGFLOW_CHATBOT_FLOW_ID=2711834c-3cec-4a25-93df-524bc13593ee
 ## 📁 Struktur Folder
 
 ```text
-SalingJaga-/
+SalingJaga/
 ├── backend/
 │   ├── server.js                    # Express REST API, SSE Real-Time Stream, BMKG & Langflow Handler
 │   ├── db.js                        # Adapter SQLite / MySQL Persisten

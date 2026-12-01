@@ -27,12 +27,19 @@ export default function SitRepModal({ isOpen, onClose }) {
     logistikList = [],
     showNotif,
     catatAktivitas,
+    kirimSitRepKeBNPB,
   } = useApp()
 
   const [customCatatan, setCustomCatatan] = useState(
     'Prioritas evakuasi kelompok rentan lansia dan balita di RW 06 Ciledug Indah. Tim perahu karet tambahan berkoordinasi dengan Basarnas.'
   )
   const [copied, setCopied] = useState(false)
+  const [transmitted, setTransmitted] = useState(false)
+
+  // Format clean wilayah name without duplicate "KOTA KOTA"
+  const rawWilayah = (bpbdWilayah || 'Tangerang').trim()
+  const cleanWilayahName = rawWilayah.replace(/^kota\s+/i, '')
+  const displayWilayahUpper = `KOTA ${cleanWilayahName.toUpperCase()}`
 
   // Keyboard accessibility: tombol Esc menutup modal
   useEffect(() => {
@@ -79,7 +86,7 @@ export default function SitRepModal({ isOpen, onClose }) {
 
   // Format Text for WhatsApp / Pimpinan / BNPB
   const generateSitRepText = () => {
-    return `*LAPORAN SITUASI HARIAN (SITREP) PUSDALOPS BPBD KOTA ${bpbdWilayah.toUpperCase()}*
+    return `*LAPORAN SITUASI HARIAN (SITREP) PUSDALOPS BPBD ${displayWilayahUpper}*
 *Waktu:* ${tanggalStr}, ${jamStr}
 *Status Wilayah:* ${statusWilayah.toUpperCase()}
 ------------------------------------------
@@ -147,6 +154,22 @@ _Dilaporkan resmi oleh Pusdalops BPBD Kota ${bpbdWilayah} via SalingJaga Command
     window.print()
   }
 
+  const handleTransmitBNPB = () => {
+    if (kirimSitRepKeBNPB) {
+      kirimSitRepKeBNPB({
+        ringkasanText: generateSitRepText(),
+        totalLaporan,
+        laporanAktif: laporanAktif.length,
+        totalJiwaTerdampak,
+        totalMengungsi,
+        petugas: `Pusdalops BPBD Kota ${cleanWilayahName}`,
+        catatanKhusus: customCatatan,
+      })
+      setTransmitted(true)
+      setTimeout(() => setTransmitted(false), 5000)
+    }
+  }
+
   const handleShareWhatsApp = () => {
     const text = generateSitRepText()
     const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`
@@ -173,7 +196,7 @@ _Dilaporkan resmi oleh Pusdalops BPBD Kota ${bpbdWilayah} via SalingJaga Command
               <FileText size={22} />
             </div>
             <div>
-              <div className="sitrep-eyebrow">PUSDALOPS BPBD KOTA {bpbdWilayah.toUpperCase()}</div>
+              <div className="sitrep-eyebrow">PUSDALOPS BPBD {displayWilayahUpper}</div>
               <h2 id="local-sitrep-title" className="sitrep-title">Ringkasan Situasi Harian (SitRep)</h2>
               <span className="sitrep-subtitle">
                 Format standar komando siap kirim untuk Walikota, Kepala Pelaksana BPBD, dan BNPB Pusat
@@ -194,6 +217,30 @@ _Dilaporkan resmi oleh Pusdalops BPBD Kota ${bpbdWilayah} via SalingJaga Command
               <span>Dihasilkan otomatis: <strong>{tanggalStr} · {jamStr}</strong></span>
             </div>
             <div className="sitrep-buttons-group">
+              <button
+                type="button"
+                className={`btn-sitrep-transmit ${transmitted ? 'transmitted' : ''}`}
+                onClick={handleTransmitBNPB}
+                title="Kirim dan laporkan SitRep resmi langsung ke PUSDALOPS BNPB Pusat"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  background: transmitted ? '#059669' : '#0284c7',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '10px',
+                  padding: '8px 14px',
+                  fontSize: '0.82rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  transition: 'all 0.2s',
+                  boxShadow: '0 2px 8px rgba(2, 132, 199, 0.25)',
+                }}
+              >
+                {transmitted ? <Check size={16} /> : <Send size={16} />}
+                <span>{transmitted ? 'Tersampaikan ke BNPB Pusat ✓' : '📡 Kirim ke BNPB Pusat'}</span>
+              </button>
               <button
                 type="button"
                 className={`btn-sitrep-copy ${copied ? 'copied' : ''}`}

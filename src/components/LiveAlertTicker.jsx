@@ -17,12 +17,14 @@ import {
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import './LiveAlertTicker.css'
+import { API_BASE } from '../config/api'
 
 export default function LiveAlertTicker() {
   const {
     laporan = [],
     poskoList = [],
     peringatanList = [],
+    riwayatEwsNasionalList = [],
     setActiveTab,
     setCitizenTab,
     userRole,
@@ -43,13 +45,29 @@ export default function LiveAlertTicker() {
 
     const loadBMKG = async () => {
       try {
-        const res = await fetch('http://localhost:3001/api/bmkg/live')
+        const res = await fetch(`${API_BASE}/bmkg/live`)
         if (!res.ok) throw new Error('Network error')
         const data = await res.json()
         if (!isMounted) return
         setBmkgRaw(data)
 
         const dynamicAlerts = []
+
+        // Peringatan Dini EWS Resmi BNPB Pusat (Prioritas Tertinggi Nasional)
+        if (riwayatEwsNasionalList && riwayatEwsNasionalList.length > 0) {
+          const latestEws = riwayatEwsNasionalList[0]
+          dynamicAlerts.push({
+            id: `bnpb-ews-${latestEws.id}`,
+            badge: 'EWS BNPB PUSAT',
+            badgeColor: 'badge-red',
+            icon: Radio,
+            title: `[BNPB PUSAT] ${latestEws.jenis} (${latestEws.level}): ${latestEws.pesan}`,
+            subtitle: `Target: ${Array.isArray(latestEws.wilayahTarget) ? latestEws.wilayahTarget.join(', ') : (latestEws.wilayahTarget || 'Multi-Wilayah')} · ${latestEws.jangkauanWarga || 'Lintas Provinsi'}`,
+            time: latestEws.waktu || 'Terkini',
+            details: latestEws,
+            type: 'ews-bnpb'
+          })
+        }
 
         // Gempa BMKG
         if (data.gempa?.terbaru) {
@@ -98,11 +116,11 @@ export default function LiveAlertTicker() {
 
         // Hotline Darurat Bebas Pulsa
         dynamicAlerts.push({
-          id: 'hotline-112',
+          id: 'hotline-117',
           badge: 'DARURAT 24/7',
           badgeColor: 'badge-emerald',
           icon: Phone,
-          title: 'Layanan Darurat Nasional Bebas Pulsa: Hubungi 112 / BASARNAS 115',
+          title: 'Layanan Darurat Nasional Bebas Pulsa: BNPB 117 / BASARNAS 115',
           subtitle: 'Respon Cepat BPBD, Tim Medis, Ambulans & Evakuasi Bencana',
           time: 'Bebas Pulsa',
           details: null,
@@ -129,7 +147,7 @@ export default function LiveAlertTicker() {
             badge: 'DARURAT 24/7',
             badgeColor: 'badge-emerald',
             icon: Phone,
-            title: 'Hotline Darurat Nasional Bebas Pulsa: Call Center 112 & BASARNAS 115',
+            title: 'Hotline Darurat Nasional Bebas Pulsa: BNPB 117 & BASARNAS 115',
             subtitle: 'Respon Cepat Evakuasi & Tim Medis Lapangan',
             time: 'Bebas Pulsa',
             type: 'hotline'
@@ -144,7 +162,7 @@ export default function LiveAlertTicker() {
       isMounted = false
       clearInterval(interval)
     }
-  }, [laporan, poskoList])
+  }, [laporan, poskoList, riwayatEwsNasionalList])
 
   // 2. Carousel rotasi otomatis setiap 4.5 detik
   useEffect(() => {
@@ -373,9 +391,9 @@ export default function LiveAlertTicker() {
                 </div>
                 <div className="hotline-grid">
                   <div className="hotline-item">
-                    <span className="hotline-num">112</span>
+                    <span className="hotline-num">117</span>
                     <div>
-                      <strong>Panggilan Darurat Terpadu</strong>
+                      <strong>Pusat Panggilan Darurat Bencana (BNPB)</strong>
                       <small>Bebas Pulsa Nasional (Semua Operator)</small>
                     </div>
                   </div>

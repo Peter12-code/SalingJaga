@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCircle2, Camera, Users, FileText, PackageCheck, X, AlertTriangle } from 'lucide-react'
+import { CheckCircle2, Camera, Users, FileText, PackageCheck, X, AlertTriangle, UploadCloud, Trash2 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import './CloseReportModal.css'
 
@@ -9,6 +9,8 @@ export default function CloseReportModal() {
   const [hasilAksi, setHasilAksi] = useState('')
   const [wargaTertangani, setWargaTertangani] = useState(closeReportTarget?.jumlahWarga || 0)
   const [fotoBukti, setFotoBukti] = useState('')
+  const [fotoFileName, setFotoFileName] = useState('')
+  const [isDragging, setIsDragging] = useState(false)
   const [logistikDisalurkan, setLogistikDisalurkan] = useState('')
 
   if (!isCloseReportOpen || !closeReportTarget) return null
@@ -18,6 +20,41 @@ export default function CloseReportModal() {
     { label: 'Penyaluran Sembako Posko', url: 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=800&q=80' },
     { label: 'Penanganan Medis & Tenda', url: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=800&q=80' },
   ]
+
+  const handlePhotoUpload = (file) => {
+    if (!file) return
+    if (!file.type || !file.type.startsWith('image/')) {
+      alert('Format file tidak didukung. Harap pilih gambar (JPG, PNG, WEBP).')
+      return
+    }
+    setFotoFileName(file.name)
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      setFotoBukti(e.target.result)
+    }
+    reader.readAsDataURL(file)
+  }
+
+  const handleDragOver = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setIsDragging(true)
+  }
+
+  const handleDragLeave = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setIsDragging(false)
+  }
+
+  const handleDrop = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setIsDragging(false)
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handlePhotoUpload(e.dataTransfer.files[0])
+    }
+  }
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -147,30 +184,73 @@ export default function CloseReportModal() {
           </div>
 
           <div className="form-group-close">
-            <label htmlFor="foto-bukti">
-              Foto Bukti Penanganan Selesai (Dokumentasi Lapangan)
+            <label htmlFor="closePhotoInput">
+              Foto Bukti Penanganan Selesai (Dokumentasi Lapangan) <span className="req">*</span>
             </label>
-            <div className="input-with-icon">
-              <Camera size={16} />
+
+            {/* Desktop Upload & Drag-and-Drop Area */}
+            <div
+              className={`close-dropzone-box ${isDragging ? 'is-dragging' : ''}`}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+            >
               <input
-                id="foto-bukti"
-                type="url"
-                className="input-close"
-                placeholder="https://... URL foto dokumentasi satgas"
-                value={fotoBukti}
-                onChange={(e) => setFotoBukti(e.target.value)}
+                id="closePhotoInput"
+                type="file"
+                accept="image/*"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  if (e.target.files && e.target.files[0]) {
+                    handlePhotoUpload(e.target.files[0])
+                  }
+                }}
               />
+
+              {fotoBukti ? (
+                <div className="close-photo-preview-wrap">
+                  <img src={fotoBukti} alt="Bukti Dokumentasi" className="close-preview-thumb" />
+                  <div className="close-preview-info">
+                    <span className="close-preview-badge">✓ Foto Siap Dilampirkan</span>
+                    <span className="close-preview-name">{fotoFileName || 'Foto Dokumentasi Satgas'}</span>
+                    <button
+                      type="button"
+                      className="btn-remove-close-photo"
+                      onClick={() => {
+                        setFotoBukti('')
+                        setFotoFileName('')
+                      }}
+                    >
+                      <Trash2 size={13} />
+                      <span>Hapus / Ganti Foto</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="close-dropzone-content">
+                  <label htmlFor="closePhotoInput" className="btn-browse-desktop">
+                    <UploadCloud size={18} />
+                    <span>PILIH & UPLOAD FOTO DARI KOMPUTER (DESKTOP)</span>
+                  </label>
+                  <p className="close-dropzone-hint">
+                    📁 Atau seret (drag & drop) file foto bukti dari komputer ke kotak ini
+                  </p>
+                </div>
+              )}
             </div>
 
-            {/* Presets Foto Cepat */}
-            <div className="preset-photos-row">
-              <span className="preset-label">Pilih Foto Cepat:</span>
+            {/* Presets Foto Cepat Simulasi */}
+            <div className="preset-photos-row" style={{ marginTop: '8px' }}>
+              <span className="preset-label">Atau sampel foto cepat:</span>
               {PRESET_FOTO.map((p, idx) => (
                 <button
                   key={idx}
                   type="button"
                   className={`btn-preset-photo ${fotoBukti === p.url ? 'active' : ''}`}
-                  onClick={() => setFotoBukti(p.url)}
+                  onClick={() => {
+                    setFotoBukti(p.url)
+                    setFotoFileName(p.label)
+                  }}
                 >
                   {p.label}
                 </button>

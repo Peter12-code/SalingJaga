@@ -11,9 +11,23 @@ build/
 backend/.env
 *.local
 
+# Runtime databases & local backups
+backend/salingjaga.db
+backend/salingjaga.db-shm
+backend/salingjaga.db-wal
+backend/salingjaga_data.json
+*.bak
+*.zip
+salingjaga/
+
+# Temporary Langflow setup scratch scripts
+langflow/_*
+
 # System & IDE files
 .DS_Store
 Thumbs.db
 .vscode/
 .bob/
 *.log
+.pitchdeck-build/
+output/

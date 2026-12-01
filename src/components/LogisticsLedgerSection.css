@@ -383,9 +383,87 @@
 .l-pending-info {
   font-size: 0.76rem;
   color: var(--text-main);
+  flex: 1;
+  min-width: 200px;
+}
+
+.l-pending-header-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.l-tahap-badge {
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 4px;
+  letter-spacing: 0.2px;
+}
+
+.tahap-diajukan {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.tahap-dalam_perjalanan {
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+
+.tahap-tiba_di_posko {
+  background: #ede9fe;
+  color: #6d28d9;
+  border: 1px solid #ddd6fe;
+}
+
+.l-tahap-quick-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.btn-set-tahap {
+  background: #f8fafc;
+  color: #0369a1;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 3px 7px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s ease;
+}
+
+.btn-set-tahap:hover {
+  background: #e0f2fe;
+  border-color: #0284c7;
+}
+
+.btn-set-tahap.arrival {
+  color: #6d28d9;
+}
+
+.btn-set-tahap.arrival:hover {
+  background: #ede9fe;
+  border-color: #7c3aed;
 }
 
 .l-pending-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.l-photo-attach-container {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -411,10 +489,57 @@
   color: var(--text-main);
 }
 
+.btn-attach-foto.required-flag {
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fdba74;
+  font-weight: 800;
+}
+
 .btn-attach-foto.attached {
   background: rgba(16, 185, 129, 0.12);
   color: #059669;
   border-color: #10b981;
+}
+
+.l-photo-mini-preview {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #10b981;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.l-photo-mini-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.btn-del-mini-photo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: rgba(239, 68, 68, 0.9);
+  color: #ffffff;
+  border: none;
+  font-size: 0.7rem;
+  width: 14px;
+  height: 14px;
+  border-radius: 0 0 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+}
+
+.btn-konfirmasi-donasi.disabled-hint {
+  opacity: 0.7;
 }
 
 .btn-konfirmasi-donasi {
@@ -435,4 +560,112 @@
 .btn-konfirmasi-donasi:hover {
   background: #15803d;
   transform: translateY(-1px);
+}
+
+.btn-tolak-donasi {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #ef4444;
+  color: #ffffff;
+  border: none;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 5px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-tolak-donasi:hover {
+  background: #dc2626;
+  transform: translateY(-1px);
+}
+
+.l-pending-time {
+  font-size: 0.68rem;
+  color: #94a3b8;
+  display: block;
+  margin-top: 2px;
+}
+
+.l-pending-alert-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-left: 4px solid #f59e0b;
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+
+.l-pending-alert-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.l-pending-alert-content strong {
+  font-size: 0.88rem;
+  color: #92400e;
+  display: block;
+}
+
+.l-pending-alert-content p {
+  font-size: 0.78rem;
+  color: #b45309;
+  margin: 2px 0 0;
+}
+
+.btn-filter-pending-only {
+  background: #d97706;
+  color: #ffffff;
+  border: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.btn-filter-pending-only:hover {
+  background: #b45309;
+  transform: translateY(-1px);
+}
+
+.btn-filter-pending-tab {
+  border-color: rgba(245, 158, 11, 0.4) !important;
+  color: #b45309 !important;
+}
+
+.count-pending-highlight {
+  background: #f59e0b !important;
+  color: #ffffff !important;
+}
+
+@media (max-width: 680px) {
+  .section-head-bar {
+    padding: 14px 16px;
+    border-radius: 14px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .l-cards-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .l-item-card {
+    padding: 16px;
+    border-radius: 14px;
+  }
+  .l-filter-btn {
+    padding: 6px 10px;
+    font-size: 0.74rem;
+  }
 }

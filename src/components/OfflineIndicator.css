@@ -1,0 +1,204 @@
+/* ============================================================
+   OFFLINE INDICATOR & PWA BLACKOUT RESILIENCE BANNER
+   ============================================================ */
+
+.salingjaga-offline-container {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  width: calc(100% - 32px);
+  max-width: 640px;
+  pointer-events: none;
+  animation: slideUpFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes slideUpFadeIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 18px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.offline-floating-pill {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  border-radius: 16px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  transition: all 0.25s ease;
+}
+
+/* ALERT MODE (OFFLINE / BLACKOUT) */
+.offline-floating-pill.alert-mode {
+  background: rgba(15, 23, 42, 0.92);
+  border: 1.5px solid rgba(239, 68, 68, 0.4);
+  border-left: 5px solid #ef4444;
+}
+
+.offline-floating-pill.alert-mode:hover {
+  border-color: rgba(239, 68, 68, 0.6);
+  box-shadow: 0 16px 42px rgba(239, 68, 68, 0.2), 0 0 0 1px rgba(239, 68, 68, 0.3);
+}
+
+/* SUCCESS MODE (RECONNECTED) */
+.offline-floating-pill.success-mode {
+  background: rgba(15, 23, 42, 0.92);
+  border: 1.5px solid rgba(16, 185, 129, 0.4);
+  border-left: 5px solid #10b981;
+}
+
+.pill-icon-glow {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.pill-icon-glow.success {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+
+.pulse-icon {
+  animation: pulse-warn 1.8s infinite;
+}
+
+@keyframes pulse-warn {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.65; transform: scale(0.94); }
+}
+
+.pill-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pill-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pill-headline {
+  font-size: 0.85rem;
+  font-weight: 850;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+.pwa-cache-badge {
+  font-size: 0.65rem;
+  font-weight: 800;
+  background: rgba(2, 132, 199, 0.2);
+  color: #38bdf8;
+  border: 1px solid rgba(2, 132, 199, 0.4);
+  padding: 2px 7px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pill-subtext {
+  font-size: 0.74rem;
+  color: #94a3b8;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.pending-queue-tag {
+  color: #fbbf24;
+  font-weight: 700;
+}
+
+.pill-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.btn-sync-offline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #0284c7;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 5px 11px;
+  font-size: 0.72rem;
+  font-weight: 750;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+
+.btn-sync-offline:hover {
+  background: #0369a1;
+  transform: translateY(-1px);
+}
+
+.btn-sync-offline.spinning svg {
+  animation: spin 0.8s linear infinite;
+}
+
+.btn-pill-dismiss {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #94a3b8;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-pill-dismiss:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+@media (max-width: 600px) {
+  .salingjaga-offline-container {
+    bottom: 80px; /* Leave space above mobile bottom navigation bar */
+    width: calc(100% - 20px);
+  }
+
+  .offline-floating-pill {
+    padding: 10px 14px;
+    gap: 10px;
+  }
+
+  .pill-icon-glow {
+    width: 32px;
+    height: 32px;
+  }
+
+  .pill-headline {
+    font-size: 0.8rem;
+  }
+
+  .pill-subtext {
+    font-size: 0.7rem;
+  }
+}

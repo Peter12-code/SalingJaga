@@ -1,26 +1,27 @@
 /* Logistics Donation Modal Styles */
 .donation-modal-card {
-  background: var(--surface-glass);
-  backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--surface-glass-border);
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border-color, #e2e8f0);
   width: 100%;
-  max-width: 580px;
-  max-height: 90vh;
+  max-width: 620px;
+  max-height: 92vh;
   border-radius: 18px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .donation-modal-header {
-  padding: 18px 22px;
-  background: #0284c7;
+  padding: 16px 22px;
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
   color: #ffffff;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  flex-shrink: 0;
 }
 
 .donation-header-title {
@@ -31,25 +32,651 @@
 
 .donation-box-icon {
   font-size: 1.8rem;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
 }
 
 .donation-header-title h3 {
-  font-size: 1.15rem;
-  font-weight: 700;
+  font-size: 1.18rem;
+  font-weight: 850;
   font-family: 'Outfit', sans-serif;
+  color: #ffffff !important;
   margin: 0;
 }
 
 .donation-header-title p {
   font-size: 0.8rem;
-  color: #e0f2fe;
+  font-weight: 500;
+  color: #f0f9ff !important;
+  margin: 2px 0 0 0;
+  opacity: 0.95;
+}
+
+.donation-form-scrollable {
+  padding: 18px 22px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: calc(92vh - 75px);
+}
+
+/* SECTION GROUPS */
+.donation-section-group {
+  background: var(--surface-card, #f8fafc);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+
+.donation-section-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.sec-step-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #0284c7;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.sec-step-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text-main, #0f172a);
+  display: block;
+}
+
+.sec-step-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted, #64748b);
+  display: block;
+  margin-top: 1px;
+}
+
+/* KARTU SASARAN TERPILIH */
+.selected-recipient-summary-card {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.recipient-summary-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.recipient-type-chip {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 750;
+  color: #0284c7;
+  background: #eff6ff;
+  padding: 2px 7px;
+  border-radius: 5px;
+  margin-bottom: 4px;
+}
+
+.recipient-title-name {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--text-main, #0f172a);
+  margin: 0;
+  line-height: 1.3;
+}
+
+.recipient-dist-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  font-size: 0.73rem;
+  font-weight: 750;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.recipient-dist-badge.dist-near {
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.recipient-dist-badge.dist-mid {
+  background: #fffbeb;
+  color: #d97706;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.recipient-dist-badge.dist-far {
+  background: #fdf2f8;
+  color: #db2777;
+  border: 1px solid rgba(219, 39, 119, 0.3);
+}
+
+.dist-tag-label {
+  font-size: 0.68rem;
+  opacity: 0.85;
+}
+
+.recipient-address-meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--text-muted, #475569);
+  margin-bottom: 6px;
+  line-height: 1.35;
+}
+
+.recipient-pic-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  background: #f1f5f9;
+  padding: 5px 9px;
+  border-radius: 6px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.pic-lbl {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.pic-val {
+  color: #0f172a;
+}
+
+.pic-contact {
+  color: #0284c7;
+  font-weight: 600;
+}
+
+.btn-toggle-recipient-picker {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: #f8fafc;
+  border: 1px dashed #94a3b8;
+  border-radius: 8px;
+  color: #0284c7;
+  font-size: 0.78rem;
+  font-weight: 750;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.btn-toggle-recipient-picker:hover {
+  background: #eff6ff;
+  border-color: #0284c7;
+}
+
+/* TRAY DROPDOWN SASARAN */
+.recipient-picker-tray {
+  margin-top: 10px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+.recipient-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+}
+
+.recipient-search-row input {
+  border: none;
+  background: transparent;
+  width: 100%;
+  font-size: 0.8rem;
+  outline: none;
+  color: #0f172a;
+}
+
+.btn-clear-q {
+  background: none;
+  border: none;
+  font-size: 1rem;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.picker-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.filter-row-lbl {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+.btn-picker-filter {
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 650;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.btn-picker-filter.active {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+}
+
+.recipient-options-list {
+  max-height: 180px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.recipient-option-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #fafafa;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.recipient-option-item:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+.recipient-option-item.selected {
+  background: #eff6ff;
+  border-color: #3b82f6;
+}
+
+.opt-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.opt-icon {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.opt-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.opt-nama {
+  font-size: 0.82rem;
+  color: #0f172a;
+}
+
+.opt-dist-chip {
+  font-size: 0.66rem;
+  font-weight: 750;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.opt-dist-chip.near { background: #dcfce7; color: #15803d; }
+.opt-dist-chip.mid { background: #fef3c7; color: #b45309; }
+.opt-dist-chip.far { background: #fce7f3; color: #be185d; }
+
+.opt-alamat {
+  font-size: 0.72rem;
+  color: #64748b;
+  display: block;
+  line-height: 1.3;
+}
+
+.opt-pic {
+  font-size: 0.7rem;
+  color: #0284c7;
+  font-weight: 600;
+  display: block;
+  margin-top: 2px;
+}
+
+/* PETUNJUK PENGIRIMAN KELUAR DAERAH */
+.shipping-guide-box {
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+
+.shipping-guide-box.out-of-town {
+  background: #fffbeb;
+  border: 1.5px solid #fde68a;
+  border-left: 5px solid #f59e0b;
+}
+
+.shipping-guide-box.local-radius {
+  background: #f0fdf4;
+  border: 1.5px solid #bbf7d0;
+  border-left: 5px solid #16a34a;
+}
+
+.shipping-guide-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.shipping-guide-header h4 {
+  font-size: 0.9rem;
+  font-weight: 850;
+  color: #92400e;
   margin: 0;
 }
 
-.target-item-box {
-  background: var(--surface);
-  border-bottom: 1px solid #e2e8f0;
-  padding: 14px 22px;
+.shipping-guide-box.local-radius .shipping-guide-header h4 {
+  color: #166534;
+}
+
+.shipping-guide-header p {
+  font-size: 0.76rem;
+  color: #b45309;
+  margin: 2px 0 0;
+}
+
+.shipping-guide-box.local-radius .shipping-guide-header p {
+  color: #15803d;
+}
+
+.guide-dest-card {
+  background: #ffffff;
+  border: 1px solid #fed7aa;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.dest-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+
+.dest-lbl {
+  font-size: 0.7rem;
+  color: #78350f;
+  font-weight: 700;
+  display: block;
+}
+
+.dest-val {
+  color: #0f172a;
+  display: block;
+}
+
+.address-text {
+  font-size: 0.76rem;
+  color: #334155;
+  line-height: 1.35;
+}
+
+.pic-highlight-row {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+
+.pic-actions-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pic-quick-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.btn-pic-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 750;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.btn-pic-call {
+  background: #0284c7;
+  color: #ffffff !important;
+}
+
+.btn-pic-wa {
+  background: #16a34a;
+  color: #ffffff !important;
+}
+
+.btn-pic-action:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+
+/* FORMAT LABEL SIAP SALIN */
+.shipping-label-preview-wrap {
+  background: #1e293b;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.label-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.label-preview-head span {
+  font-size: 0.74rem;
+  font-weight: 750;
+  color: #cbd5e1;
+}
+
+.btn-copy-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 750;
+  background: #334155;
+  color: #f8fafc;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.btn-copy-label:hover {
+  background: #475569;
+}
+
+.btn-copy-label.copied {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.label-preview-text {
+  font-family: monospace;
+  font-size: 0.72rem;
+  color: #93c5fd;
+  white-space: pre-wrap;
+  margin: 0;
+  line-height: 1.4;
+  user-select: all;
+}
+
+.courier-input-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.select-courier {
+  font-size: 0.8rem;
+}
+
+.field-hint {
+  font-size: 0.68rem;
+  color: #b45309;
+  display: block;
+  margin-top: 3px;
+}
+
+/* LOCAL DROP POINT DETAILS */
+.local-posko-details {
+  background: #ffffff;
+  border: 1px solid #bbf7d0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.78rem;
+}
+
+.local-pic-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+  border-top: 1px dashed #dcfce7;
+}
+
+/* PEMILIH BARANG */
+.item-selection-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.btn-item-mode {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  cursor: pointer;
+}
+
+.btn-item-mode.active {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+}
+
+.related-items-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.btn-related-pill {
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s;
+}
+
+.btn-related-pill:hover {
+  border-color: #0284c7;
+  background: #f0f9ff;
+}
+
+.btn-related-pill.active {
+  background: #eff6ff;
+  border-color: #0284c7;
+  color: #0284c7;
+  font-weight: 800;
+}
+
+.pill-satuan {
+  font-size: 0.68rem;
+  color: #64748b;
+}
+
+.target-item-box-clean {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 10px 12px;
 }
 
 .target-item-top {
@@ -60,16 +687,16 @@
 }
 
 .target-item-cat {
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: 0.72rem;
+  font-weight: 750;
   color: #0284c7;
   text-transform: uppercase;
 }
 
 .target-item-urgency {
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 800;
-  padding: 2px 7px;
+  padding: 2px 6px;
   border-radius: 4px;
 }
 
@@ -78,73 +705,116 @@
 .target-item-urgency.sedang { background: #fef9c3; color: #ca8a04; }
 
 .target-item-name {
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   font-weight: 800;
-  color: var(--text-main);
-  margin: 0 0 8px 0;
-}
-
-.target-item-progress-wrap {
-  margin-bottom: 6px;
-}
-
-.target-item-progress-bar {
-  width: 100%;
-  height: 8px;
-  background: #e2e8f0;
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.target-item-progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #0284c7, #38bdf8);
-  border-radius: 999px;
-  transition: width 0.4s ease;
+  color: var(--text-main, #0f172a);
+  margin: 0 0 4px 0;
 }
 
 .target-item-stats {
   display: flex;
   justify-content: space-between;
-  font-size: 0.78rem;
-  color: var(--text-light);
-  margin-top: 4px;
+  font-size: 0.76rem;
+  color: #64748b;
 }
 
-.target-item-desc {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  margin: 0;
-}
-
-.donation-form {
-  padding: 18px 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
+/* FORM FIELDS */
 .form-row-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
 
+.form-group-dispatch {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.form-group-dispatch label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-main, #334155);
+}
+
+.input-dispatch {
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  font-size: 0.84rem;
+  background: #ffffff;
+  color: #0f172a;
+  outline: none;
+  transition: all 0.15s;
+}
+
+.input-dispatch:focus {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+}
+
+/* NOTICE */
+.donation-official-notice {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #0284c7;
+  padding: 10px 12px;
+  border-radius: 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.notice-icon {
+  color: #0284c7;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.donation-official-notice strong {
+  font-size: 0.78rem;
+  color: #0f172a;
+  display: block;
+}
+
+.donation-official-notice p {
+  font-size: 0.72rem;
+  color: #475569;
+  margin: 2px 0 0;
+  line-height: 1.35;
+}
+
+/* ACTIONS */
 .donation-actions {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 8px;
+  padding-top: 6px;
+}
+
+.btn-dispatch-cancel {
+  padding: 9px 18px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.btn-dispatch-cancel:hover {
+  background: #e2e8f0;
 }
 
 .btn-donation-submit {
-  padding: 10px 20px;
+  padding: 9px 20px;
   background: #0284c7;
   border: none;
   color: #ffffff;
   border-radius: 8px;
-  font-weight: 700;
-  font-size: 0.88rem;
+  font-weight: 750;
+  font-size: 0.85rem;
   cursor: pointer;
   transition: all 0.2s;
   box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
@@ -153,4 +823,31 @@
 .btn-donation-submit:hover {
   background: #0369a1;
   transform: translateY(-1px);
+}
+
+@media (max-width: 600px) {
+  .donation-modal-card {
+    border-radius: 14px;
+    max-height: 96vh;
+  }
+  .form-row-2,
+  .courier-input-grid {
+    grid-template-columns: 1fr;
+  }
+  .donation-modal-header {
+    padding: 12px 14px;
+  }
+  .donation-form-scrollable {
+    padding: 12px 14px;
+  }
+  .donation-actions {
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+  .btn-donation-submit,
+  .btn-dispatch-cancel {
+    width: 100%;
+    justify-content: center;
+    padding: 11px;
+  }
 }

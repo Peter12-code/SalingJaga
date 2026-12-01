@@ -22,7 +22,7 @@ const STATUS_ICON = {
   'Ditolak Petugas': <XCircle size={14} />,
 }
 
-const BACKEND_URL = 'http://localhost:3001'
+import { BACKEND_URL } from '../config/api'
 
 export default function KarantinaPanel() {
   const [laporan, setLaporan] = useState([])
@@ -115,10 +115,15 @@ export default function KarantinaPanel() {
           >
             <div className="karantina-card-top">
               <div className="karantina-card-left">
-                <span className="karantina-jenis">{lap.jenis}</span>
+                <span className="karantina-jenis">{lap.jenis || lap.kategori}</span>
                 <span className={`karantina-status-badge ${STATUS_COLOR[lap.statusValidasi] || 'karantina'}`}>
-                  {STATUS_ICON[lap.statusValidasi]} {lap.statusValidasi}
+                  {STATUS_ICON[lap.statusValidasi]} {lap.statusValidasi || lap.status}
                 </span>
+                {lap.gpsIntegrity?.isMockSuspicious && (
+                  <span style={{ fontSize: '0.62rem', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', background: '#fee2e2', color: '#b91c1c', border: '1px solid #f87171', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <AlertTriangle size={11} /> MOCK GPS ({lap.gpsIntegrity.trustScore}%)
+                  </span>
+                )}
               </div>
               <span className="karantina-time">
                 {new Date(lap.waktu).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
@@ -134,6 +139,18 @@ export default function KarantinaPanel() {
             {/* Detail jika dipilih */}
             {selected?.id === lap.id && (
               <div className="karantina-detail">
+                {/* Anti-Fake GPS / Mock Warning */}
+                {lap.alasanKarantina && (
+                  <div className="karantina-mock-alert-box" style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.4)', padding: '8px 12px', borderRadius: '8px', marginBottom: '10px' }}>
+                    <div style={{ color: '#ef4444', fontWeight: 700, fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <AlertTriangle size={14} /> Peringatan Anomali Telemetri Satelit
+                    </div>
+                    <p style={{ margin: '4px 0 0', fontSize: '0.75rem', color: '#b91c1c' }}>
+                      {lap.alasanKarantina}
+                    </p>
+                  </div>
+                )}
+
                 {/* BMKG Info */}
                 <div className="karantina-bmkg-box">
                   <div className="karantina-bmkg-title">🛡️ Hasil Validasi BMKG</div>

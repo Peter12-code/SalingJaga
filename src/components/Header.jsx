@@ -16,6 +16,7 @@ import {
   History,
   Layers,
   Users,
+  Presentation,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import LiveAlertTicker from './LiveAlertTicker'
@@ -135,8 +136,8 @@ export default function Header() {
                 <Globe size={15} className="text-amber" />
                 <strong>PUSDALOPS BNPB PUSAT</strong>
               </span>
-              <span className="bpbd-header-dot">·</span>
-              <span className="bpbd-status-territory">
+              <span className="bpbd-header-dot header-badge-location">·</span>
+              <span className="bpbd-status-territory header-badge-location">
                 Graha BNPB Jakarta
               </span>
               <span className="bpbd-header-dot header-badge-telemetry">·</span>
@@ -148,7 +149,13 @@ export default function Header() {
             <div className="header-bpbd-official-account" role="status" aria-label="Status Akun BPBD Daerah">
               <span className="bpbd-agency-name">
                 <Shield size={15} className="bpbd-shield-icon" />
-                <strong>BPBD Kota {bpbdWilayah || 'Tangerang'}</strong>
+                <strong>
+                  {bpbdWilayah?.toLowerCase().startsWith('bpbd')
+                    ? bpbdWilayah
+                    : bpbdWilayah?.startsWith('Kabupaten') || bpbdWilayah?.startsWith('Kota')
+                      ? `BPBD ${bpbdWilayah}`
+                      : `BPBD Kota ${bpbdWilayah || 'Tangerang'}`}
+                </strong>
               </span>
               <span className="bpbd-header-dot">·</span>
               <span className="bpbd-status-territory">
@@ -174,14 +181,19 @@ export default function Header() {
           )}
 
           <div className="header-vibrant-actions">
+            {/* TOMBOL TOGGLE DARK / LIGHT MODE (CLEAN & SUBTLE) */}
             <button
               type="button"
-              className="btn-icon-minimal"
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              title={theme === 'dark' ? 'Gunakan tema terang' : 'Gunakan tema gelap'}
-              aria-label={theme === 'dark' ? 'Gunakan tema terang' : 'Gunakan tema gelap'}
+              className="btn-theme-toggle-simple"
+              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              title={theme === 'dark' ? 'Beralih ke Mode Terang (Light Mode)' : 'Beralih ke Mode Gelap (Dark Mode)'}
+              aria-label="Ganti mode tampilan terang atau gelap"
             >
-              {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+              {theme === 'dark' ? (
+                <Sun size={17} className="theme-toggle-icon sun" />
+              ) : (
+                <Moon size={17} className="theme-toggle-icon moon" />
+              )}
             </button>
 
             {isNational ? (
@@ -218,6 +230,19 @@ export default function Header() {
                           <span>Portal Pelaporan & Peta Publik</span>
                         </div>
                       </Link>
+                      <a
+                        href="/pitch-deck.html"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="header-dropdown-item"
+                        onClick={() => setIsPortalMenuOpen(false)}
+                      >
+                        <Presentation size={16} className="text-emerald" />
+                        <div className="item-text">
+                          <strong>Pitch Deck SalingJaga</strong>
+                          <span>Slide Presentasi Interaktif & Naskah</span>
+                        </div>
+                      </a>
                     </div>
                   )}
                 </div>
@@ -225,7 +250,7 @@ export default function Header() {
                 {/* TOMBOL KELOLA AKUN BPBD (DI SAMPING GANTI PORTAL) */}
                 <button
                   type="button"
-                  className={`btn-header-admin-bpbd ${location.pathname === '/bnpb/administrasi-bpbd' || (location.pathname === '/bnpb' && nationalActiveTab === 'akun-bpbd') ? 'active' : ''}`}
+                  className={`btn-header-admin-bpbd ${location.pathname === '/bnpb' && nationalActiveTab === 'akun-bpbd' ? 'active' : ''}`}
                   onClick={() => {
                     if (setNationalActiveTab) setNationalActiveTab('akun-bpbd')
                     navigate('/bnpb')
@@ -239,6 +264,17 @@ export default function Header() {
                       {pendingPermohonanCount}
                     </span>
                   )}
+                </button>
+
+                {/* TOMBOL DEKLARASIKAN BENCANA NASIONAL (BNPB) */}
+                <button
+                  type="button"
+                  className="btn-header-report-disaster bnpb"
+                  onClick={() => setShowForm(true)}
+                  title="Deklarasikan Kejadian Bencana Baru Skala Nasional"
+                >
+                  <AlertTriangle size={15} />
+                  <span>+ Deklarasi Bencana</span>
                 </button>
 
                 {/* TOMBOL KELUAR */}
@@ -287,6 +323,19 @@ export default function Header() {
                           <span>Pusat Komando Bencana Republik Indonesia</span>
                         </div>
                       </Link>
+                      <a
+                        href="/pitch-deck.html"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="header-dropdown-item"
+                        onClick={() => setIsPortalMenuOpen(false)}
+                      >
+                        <Presentation size={16} className="text-emerald" />
+                        <div className="item-text">
+                          <strong>Pitch Deck SalingJaga</strong>
+                          <span>Slide Presentasi Interaktif & Naskah</span>
+                        </div>
+                      </a>
                     </div>
                   )}
                 </div>
@@ -324,6 +373,17 @@ export default function Header() {
                   )}
                 </div>
 
+                {/* TOMBOL LAPORKAN BENCANA RESMI (BPBD) */}
+                <button
+                  type="button"
+                  className="btn-header-report-disaster bpbd"
+                  onClick={() => setShowForm(true)}
+                  title="Laporkan / Input Kejadian Bencana Baru di Wilayah BPBD"
+                >
+                  <AlertTriangle size={15} />
+                  <span>+ Laporkan Bencana</span>
+                </button>
+
                 <button
                   type="button"
                   className="btn-header-exit"
@@ -337,11 +397,11 @@ export default function Header() {
               </>
             ) : (
               <>
-                {citizenTab !== 'beranda' && (
-                  <button type="button" className="btn-sos-primary" onClick={() => setShowForm(true)} aria-label="Laporkan kejadian">
-                    <AlertTriangle size={18} /><span className="sos-text">Lapor Kejadian</span>
-                  </button>
-                )}
+                <button type="button" className="btn-sos-primary btn-sos-jumbo" onClick={() => setShowForm(true)} aria-label="Laporkan kejadian">
+                  <AlertTriangle size={18} className="sos-alert-icon" />
+                  <span className="sos-text sos-text-desktop">Lapor Kejadian</span>
+                  <span className="sos-text sos-text-mobile">Lapor</span>
+                </button>
 
                 {/* SATU TOMBOL KECIL PORTAL PETUGAS (PENGGANTI DUA LINK BESAR BPBD & BNPB) */}
                 <div className="portal-dropdown-wrapper" ref={officerMenuRef}>
@@ -352,8 +412,9 @@ export default function Header() {
                     title="Akses Portal Petugas Penolong Bencana"
                     aria-expanded={isOfficerMenuOpen}
                   >
-                    <Shield size={15} className="text-emerald" />
-                    <span>Portal Petugas</span>
+                    <Shield size={14} className="text-emerald" />
+                    <span className="officer-text-desktop">Portal Petugas</span>
+                    <span className="officer-text-mobile">Petugas</span>
                     <ChevronDown size={13} className={`portal-caret ${isOfficerMenuOpen ? 'open' : ''}`} />
                   </button>
                   {isOfficerMenuOpen && (
@@ -386,6 +447,19 @@ export default function Header() {
                           <span>Pusat Kendali Krisis Bencana Nasional</span>
                         </div>
                       </Link>
+                      <a
+                        href="/pitch-deck.html"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="header-dropdown-item"
+                        onClick={() => setIsOfficerMenuOpen(false)}
+                      >
+                        <Presentation size={16} className="text-emerald" />
+                        <div className="item-text">
+                          <strong>Pitch Deck SalingJaga</strong>
+                          <span>Slide Presentasi Interaktif & Naskah</span>
+                        </div>
+                      </a>
                     </div>
                   )}
                 </div>
@@ -399,7 +473,10 @@ export default function Header() {
       <ProfilBnpbModal
         isOpen={isProfilBnpbModalOpen}
         onClose={() => setIsProfilBnpbModalOpen(false)}
-        onNavigateAdmin={() => navigate('/bnpb/administrasi-bpbd')}
+        onNavigateAdmin={() => {
+          if (setNationalActiveTab) setNationalActiveTab('akun-bpbd')
+          navigate('/bnpb')
+        }}
       />
 
       {/* MODAL PERUBAHAN STATUS KESIAPSIAGAAN BPBD DENGAN ALASAN & KONFIRMASI */}

@@ -401,3 +401,19 @@
 .btn-activity-done:hover {
   background: #0369a1;
 }
+
+@media (max-width: 640px) {
+  .activity-modal-backdrop {
+    padding: 8px;
+  }
+  .activity-modal-container {
+    max-height: 96vh;
+    border-radius: 14px;
+  }
+  .activity-modal-header {
+    padding: 14px 16px;
+  }
+  .activity-scroll-body {
+    padding: 14px 16px;
+  }
+}

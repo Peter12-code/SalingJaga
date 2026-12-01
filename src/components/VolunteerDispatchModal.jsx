@@ -31,6 +31,12 @@ export default function VolunteerDispatchModal() {
       alert('Pilih tim relawan yang akan ditugaskan.')
       return
     }
+    const chosen = relawanList.find((r) => r.id === selectedRelawanId)
+    const isBusy = chosen && !['siaga (standby)', 'siaga', 'siap berangkat', 'standby'].includes(chosen.status?.toLowerCase())
+    if (isBusy) {
+      alert(`Tim ${chosen.namaTim} saat ini sedang bertugas (${chosen.lokasiTugas || 'Lapangan'}). Harap pilih tim yang berstatus Siaga.`)
+      return
+    }
     dispatchRelawan(selectedRelawanId, targetLaporan, notes)
   }
 
@@ -68,7 +74,7 @@ export default function VolunteerDispatchModal() {
             <div className="target-loc">📍 {targetLaporan.lokasi}</div>
             <div className="target-victims">
               👥 <strong>{targetLaporan.jumlahWarga}</strong> Warga terdampak · Kebutuhan:{' '}
-              {targetLaporan.kebutuhan.substring(0, 70)}...
+              {(targetLaporan.kebutuhan || 'Bantuan darurat logistik & evakuasi').substring(0, 70)}...
             </div>
           </div>
         )}
@@ -96,21 +102,34 @@ export default function VolunteerDispatchModal() {
             <label>Pilih Tim / Unit Siaga Lapangan <span className="req">*</span></label>
             <div className="relawan-options-list">
               {availableRelawan.map((rel) => {
+                const isBusy = !['siaga (standby)', 'siaga', 'siap berangkat', 'standby'].includes(rel.status?.toLowerCase())
                 const isSelected = selectedRelawanId === rel.id
                 return (
                   <button
                     type="button"
                     key={rel.id}
-                    className={`relawan-option-card ${isSelected ? 'selected' : ''}`}
-                    onClick={() => setSelectedRelawanId(rel.id)}
+                    disabled={isBusy}
+                    className={`relawan-option-card ${isSelected ? 'selected' : ''} ${isBusy ? 'busy-team-locked' : ''}`}
+                    onClick={() => !isBusy && setSelectedRelawanId(rel.id)}
                     aria-pressed={isSelected}
+                    style={{
+                      opacity: isBusy ? 0.6 : 1,
+                      cursor: isBusy ? 'not-allowed' : 'pointer',
+                      border: isBusy ? '1px dashed #cbd5e1' : undefined
+                    }}
+                    title={isBusy ? `Tim ini sedang bertugas (${rel.lokasiTugas || 'Lapangan'})` : 'Pilih tim ini'}
                   >
                     <div className="relawan-option-left">
                       <div className="relawan-name">
                         {rel.namaTim}
-                        <span className={`rel-status-chip ${rel.status.toLowerCase().replace(/[\s()]+/g, '-')}`}>
-                          {rel.status}
+                        <span className={`rel-status-chip ${(rel.status || 'Siaga').toLowerCase().replace(/[\s()]+/g, '-')}`}>
+                          {rel.status || 'Siaga'}
                         </span>
+                        {isBusy && (
+                          <span style={{ fontSize: '0.7rem', color: '#b45309', fontWeight: 600, marginLeft: '6px' }}>
+                            (Sedang Bertugas)
+                          </span>
+                        )}
                       </div>
                       <div className="relawan-spec">🛠️ {rel.spesialisasi}</div>
                       <div className="relawan-gear">

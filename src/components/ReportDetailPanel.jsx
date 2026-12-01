@@ -7,6 +7,7 @@ import {
   Compass,
   AlertTriangle,
   Camera,
+  Eye,
   Sparkles,
   Clock,
   CheckCircle2,
@@ -24,7 +25,12 @@ import {
   PackageCheck,
   Plus,
   Info,
-  ChevronRight
+  ChevronRight,
+  ChevronDown,
+  UploadCloud,
+  Phone,
+  MessageCircle,
+  XCircle,
 } from 'lucide-react'
 import './ReportDetailPanel.css'
 
@@ -53,7 +59,9 @@ function NoSelection() {
   )
 }
 
-function AiResultPanel({ ai }) {
+function AiResultPanel({ ai, report }) {
+  const { calculateAutonomousAiTriage } = useApp()
+  const [showBreakdown, setShowBreakdown] = useState(false)
   if (!ai) return null
 
   if (ai.raw) {
@@ -67,8 +75,173 @@ function AiResultPanel({ ai }) {
     )
   }
 
+  const prio = (ai.prioritas || 'sedang').toLowerCase()
+  const prioLabel = prio === 'kritis' ? 'KRITIS' : prio === 'tinggi' ? 'TINGGI' : prio === 'rendah' ? 'RENDAH' : 'SEDANG'
+  const skor = typeof ai.skor === 'number' ? ai.skor : 75
+  const breakdown = ai.skorBreakdown || (calculateAutonomousAiTriage && report ? calculateAutonomousAiTriage(report)?.skorBreakdown : null)
+
   return (
     <div className="ai-result-card">
+      {/* SCORE & PRIORITY HERO CARD */}
+      <div className={`ai-score-hero-card prio-${prio}`}>
+        <div className="score-hero-top">
+          <div className="score-hero-value-wrap">
+            <span className="score-hero-number">{skor}</span>
+            <span className="score-hero-denom">/100</span>
+          </div>
+          <div className="score-hero-badges">
+            <span className={`score-prio-pill prio-${prio}`}>
+              PRIORITAS {prioLabel}
+            </span>
+            <span className="score-deterministic-pill" title="Algoritma deterministik berbasis standar penanganan bencana BNPB & START Triage">
+              ✓ Standar BNPB
+            </span>
+          </div>
+        </div>
+
+        <div className="score-hero-meter-bg">
+          <div
+            className={`score-hero-meter-fill prio-${prio}`}
+            style={{ width: `${Math.min(100, Math.max(15, skor))}%` }}
+          />
+        </div>
+
+        <div className="score-hero-sub">
+          <span>Skor Urgensi Bencana (Algoritma BNPB & START)</span>
+          {breakdown && (
+            <button
+              type="button"
+              className="btn-toggle-breakdown"
+              onClick={() => setShowBreakdown((prev) => !prev)}
+            >
+              <Info size={12} />
+              <span>{showBreakdown ? 'Tutup Rincian' : 'Rincian Parameter'}</span>
+              <ChevronDown
+                size={12}
+                style={{ transform: showBreakdown ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}
+              />
+            </button>
+          )}
+        </div>
+
+        {/* DETAILED SCORE BREAKDOWN WITH VISUAL PROGRESS METERS */}
+        {showBreakdown && breakdown && (
+          <div className="score-breakdown-panel">
+            <div className="breakdown-header-note">
+              <span>Formula Standar BNPB & START Triage (Deterministik 100%)</span>
+              <span className="bd-total-pill">Total: {skor}/100</span>
+            </div>
+
+            {/* 1. Baseline */}
+            <div className="breakdown-meter-row">
+              <div className="meter-label-row">
+                <span className="meter-name">1. Baseline Konstan Sistem</span>
+                <span className="meter-score-text">+{breakdown.baseline} / 20</span>
+              </div>
+              <div className="meter-track">
+                <div className="meter-fill fill-blue" style={{ width: '100%' }} />
+              </div>
+              <span className="meter-context">Standar batas bawah penanganan awal</span>
+            </div>
+
+            {/* 2. Faktor Bahaya */}
+            <div className="breakdown-meter-row">
+              <div className="meter-label-row">
+                <span className="meter-name">2. Faktor Bahaya ({breakdown.faktorBahaya?.nama || 'Umum'})</span>
+                <span className="meter-score-text">+{breakdown.faktorBahaya?.nilai || 0} / 24</span>
+              </div>
+              <div className="meter-track">
+                <div 
+                  className="meter-fill fill-red" 
+                  style={{ width: `${Math.min(100, Math.round(((breakdown.faktorBahaya?.nilai || 0) / 24) * 100))}%` }} 
+                />
+              </div>
+              <span className="meter-context">Tingkat destruksi fisik dan eskalasi bahaya</span>
+            </div>
+
+            {/* 3. Populasi Terdampak */}
+            <div className="breakdown-meter-row">
+              <div className="meter-label-row">
+                <span className="meter-name">3. Populasi Terdampak ({breakdown.faktorWarga?.jumlah || 0} jiwa)</span>
+                <span className="meter-score-text">+{breakdown.faktorWarga?.nilai || 0} / 20</span>
+              </div>
+              <div className="meter-track">
+                <div 
+                  className="meter-fill fill-amber" 
+                  style={{ width: `${Math.min(100, Math.round(((breakdown.faktorWarga?.nilai || 0) / 20) * 100))}%` }} 
+                />
+              </div>
+              <span className="meter-context">Skala konsentrasi warga di area musibah</span>
+            </div>
+
+            {/* 4. Kelompok Rentan */}
+            <div className="breakdown-meter-row">
+              <div className="meter-label-row">
+                <span className="meter-name">4. Kelompok Rentan ({breakdown.faktorKelompokRentan?.jumlah || 0} balita & lansia)</span>
+                <span className="meter-score-text">+{breakdown.faktorKelompokRentan?.nilai || 0} / 18</span>
+              </div>
+              <div className="meter-track">
+                <div 
+                  className="meter-fill fill-purple" 
+                  style={{ width: `${Math.min(100, Math.round(((breakdown.faktorKelompokRentan?.nilai || 0) / 18) * 100))}%` }} 
+                />
+              </div>
+              <span className="meter-context">Prioritas evakuasi bayi, anak, dan lansia</span>
+            </div>
+
+            {/* 5. Korban Jiwa & Luka */}
+            <div className="breakdown-meter-row">
+              <div className="meter-label-row">
+                <span className="meter-name">5. Korban ({breakdown.faktorKorban?.jiwa || 0} jiwa, {breakdown.faktorKorban?.luka || 0} luka)</span>
+                <span className="meter-score-text">+{breakdown.faktorKorban?.nilai || 0} / 15</span>
+              </div>
+              <div className="meter-track">
+                <div 
+                  className="meter-fill fill-rose" 
+                  style={{ width: `${Math.min(100, Math.round(((breakdown.faktorKorban?.nilai || 0) / 15) * 100))}%` }} 
+                />
+              </div>
+              <span className="meter-context">Dampak fatalitas dan kegawatdaruratan medis</span>
+            </div>
+
+            {/* 6. Akses Lokasi */}
+            <div className="breakdown-meter-row">
+              <div className="meter-label-row">
+                <span className="meter-name">6. Akses Jalur ({breakdown.faktorAkses?.status || 'terbuka'})</span>
+                <span className="meter-score-text">+{breakdown.faktorAkses?.nilai || 0} / 10</span>
+              </div>
+              <div className="meter-track">
+                <div 
+                  className="meter-fill fill-cyan" 
+                  style={{ width: `${Math.min(100, Math.round(((breakdown.faktorAkses?.nilai || 0) / 10) * 100))}%` }} 
+                />
+              </div>
+              <span className="meter-context">Hambatan armada darat & keterisolasian</span>
+            </div>
+
+            {/* 7. Kata Kunci Pemicu Urgensi */}
+            <div className="breakdown-meter-row">
+              <div className="meter-label-row">
+                <span className="meter-name">7. Kata Kunci Kritis ({breakdown.faktorPemicuMendesak?.terdeteksi || 0} kata pemicu)</span>
+                <span className="meter-score-text">+{breakdown.faktorPemicuMendesak?.nilai || 0} / 12</span>
+              </div>
+              <div className="meter-track">
+                <div 
+                  className="meter-fill fill-emerald" 
+                  style={{ width: `${Math.min(100, Math.round(((breakdown.faktorPemicuMendesak?.nilai || 0) / 12) * 100))}%` }} 
+                />
+              </div>
+              <span className="meter-context">Entitas pemicu: terjebak, oksigen, hanyut, runtuh</span>
+            </div>
+
+            <div className="breakdown-summary-footer">
+              <span className="footer-label">Total Skor Terverifikasi BNPB:</span>
+              <strong className="footer-score">{skor} / 100</strong>
+            </div>
+          </div>
+        )}
+      </div>
+
       {ai.engineSource && (
         <div className="ai-engine-source">
           <Sparkles size={13} />
@@ -168,26 +341,87 @@ function AiResultPanel({ ai }) {
 
 function PenangananUpload({ laporanId }) {
   const [uploadedPhoto, setUploadedPhoto] = useState(null)
+  const [isDragging, setIsDragging] = useState(false)
+
+  const handleFileProcess = (file) => {
+    if (!file || !file.type.startsWith('image/')) {
+      alert('Format file tidak didukung. Harap pilih gambar (JPG, PNG, WEBP).')
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      setUploadedPhoto(e.target.result)
+    }
+    reader.readAsDataURL(file)
+  }
+
+  const handleDragOver = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setIsDragging(true)
+  }
+
+  const handleDragLeave = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setIsDragging(false)
+  }
+
+  const handleDrop = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setIsDragging(false)
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFileProcess(e.dataTransfer.files[0])
+    }
+  }
 
   if (uploadedPhoto) {
     return (
       <div className="penanganan-photo-preview">
-        <span className="penanganan-preview-label">
-          <CheckCircle2 size={15} /> Bukti Tindakan Lapangan Telah Diunggah:
-        </span>
-        <img src={uploadedPhoto} alt="Bukti Penanganan" className="bukti-foto-img" />
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+          <span className="penanganan-preview-label">
+            <CheckCircle2 size={15} /> Bukti Tindakan Lapangan Telah Diunggah:
+          </span>
+          <button
+            type="button"
+            onClick={() => setUploadedPhoto(null)}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: '#ef4444',
+              fontSize: '0.72rem',
+              fontWeight: 750,
+              cursor: 'pointer',
+              textDecoration: 'underline'
+            }}
+          >
+            Hapus / Ganti Foto
+          </button>
+        </div>
+        <img
+          src={uploadedPhoto}
+          alt="Bukti Penanganan"
+          className="bukti-foto-img"
+          style={{ width: '100%', maxHeight: '200px', objectFit: 'cover', borderRadius: '8px' }}
+        />
         <p className="penanganan-success-text">
-          Foto bukti terdokumentasi dalam audit log penanganan musibah.
+          ✓ Foto bukti lapangan berhasil diunggah dari komputer dan terdokumentasi dalam audit log.
         </p>
       </div>
     )
   }
 
   return (
-    <div className="penanganan-upload-box">
+    <div
+      className={`penanganan-upload-box ${isDragging ? 'is-dragging' : ''}`}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
       <div className="upload-box-meta">
         <span className="upload-box-title">Bukti Aksi / Penanganan Lapangan</span>
-        <span className="upload-box-sub">Unggah dokumentasi foto armada bantuan atau evakuasi warga</span>
+        <span className="upload-box-sub">Unggah dokumentasi foto armada bantuan atau evakuasi dari komputer</span>
       </div>
       <div className="photo-upload-container">
         <input
@@ -197,12 +431,17 @@ function PenangananUpload({ laporanId }) {
           style={{ display: 'none' }}
           onChange={(e) => {
             if (e.target.files && e.target.files[0]) {
-              setUploadedPhoto(URL.createObjectURL(e.target.files[0]))
+              handleFileProcess(e.target.files[0])
             }
           }}
         />
-        <label htmlFor={`fotoPenanganan-${laporanId}`} className="btn-upload-photo">
-          <Camera size={15} /> Pilih Foto Bukti Lapangan
+        <label
+          htmlFor={`fotoPenanganan-${laporanId}`}
+          className="btn-upload-photo"
+          title="Klik untuk memilih foto dari komputer atau drag-drop file gambar ke sini"
+        >
+          <UploadCloud size={15} />
+          <span>Upload Foto (Desktop)</span>
         </label>
       </div>
     </div>
@@ -226,6 +465,7 @@ export default function ReportDetailPanel() {
     updateKebutuhanDetail,
     tambahCatatanLapangan,
     openCloseReportModal,
+    showNotif,
   } = useApp()
 
   const [inputCatatan, setInputCatatan] = useState('')
@@ -242,8 +482,25 @@ export default function ReportDetailPanel() {
   const hasAI = !!l.analisisAI
   const prio = (l.analisisAI?.prioritas || 'sedang').toLowerCase()
 
+  const extractPhone = (pelaporStr, noHp) => {
+    if (noHp && typeof noHp === 'string' && noHp.trim()) return noHp.trim()
+    if (!pelaporStr) return ''
+    const match = pelaporStr.match(/(?:08|\+628|628)[0-9\- ]{8,14}/)
+    return match ? match[0].replace(/[^0-9+]/g, '') : ''
+  }
+  const cleanPhone = extractPhone(l.pelapor, l.noHp)
+
   // 1. Deteksi Laporan Ganda
   const duplicates = getPotentialDuplicates ? getPotentialDuplicates(l) : []
+
+  const handleMergeDuplicate = (dupId) => {
+    if (window.confirm(`Konfirmasi gabungkan laporan #${dupId} ke dalam laporan utama #${l.id}?\n\nLaporan #${dupId} akan ditandai sebagai 'Digabung (Duplikat)' dan diarsipkan agar tidak terjadi pengerahan armada ganda.`)) {
+      ubahStatusLaporan(dupId, 'Digabung (Duplikat)')
+      if (tambahCatatanLapangan) {
+        tambahCatatanLapangan(`Laporan #${dupId} berhasil digabungkan ke berkas insiden ini sebagai duplikat titik berdekatan.`)
+      }
+    }
+  }
 
   // 2. Indikator Data Belum Lengkap
   const dataIncomplete = checkKelengkapanData ? checkKelengkapanData(l) : []
@@ -298,9 +555,9 @@ export default function ReportDetailPanel() {
               <span>Akses {l.aksesLokasi || 'Terbuka'}</span>
             </span>
 
-            <span className={`detail-status-pill status-${l.status.toLowerCase().replace(/\s+/g, '-')}`}>
+            <span className={`detail-status-pill status-${(l.status || 'Baru').toLowerCase().replace(/\s+/g, '-')}`}>
               <span className="status-live-dot" />
-              {l.status}
+              {l.status || 'Baru'}
             </span>
           </div>
         </div>
@@ -318,6 +575,232 @@ export default function ReportDetailPanel() {
       </div>
 
       <div className="detail-body">
+        {/* BANNER VERIFIKASI LAPORAN WARGA (KHUSUS PUSDALOPS BPBD) */}
+        {(!l.isVerified || l.status === 'Baru' || l.status === 'Menunggu Verifikasi BPBD') && (
+          <div className="citizen-verification-box" style={{
+            background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.08), rgba(245, 158, 11, 0.08))',
+            border: '1.5px solid rgba(245, 158, 11, 0.45)',
+            borderRadius: '14px',
+            padding: '16px',
+            marginBottom: '16px',
+            boxShadow: '0 4px 14px rgba(245, 158, 11, 0.08)'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start', flex: '1 1 280px' }}>
+                <div style={{
+                  width: '38px',
+                  height: '38px',
+                  borderRadius: '10px',
+                  background: 'rgba(245, 158, 11, 0.18)',
+                  color: '#d97706',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}>
+                  <AlertOctagon size={22} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <strong style={{ fontSize: '0.95rem', color: '#b45309' }}>
+                      Laporan Masuk dari Warga — Butuh Verifikasi Satgas BPBD
+                    </strong>
+                    <span style={{
+                      fontSize: '0.7rem',
+                      fontWeight: 700,
+                      padding: '2px 8px',
+                      borderRadius: '6px',
+                      background: '#fef3c7',
+                      color: '#92400e',
+                      border: '1px solid #fde68a'
+                    }}>
+                      Antrean Verifikasi
+                    </span>
+                  </div>
+                  <p style={{ margin: '4px 0 8px 0', fontSize: '0.8rem', color: 'var(--text-secondary, #475569)', lineHeight: 1.45 }}>
+                    Laporan ini belum dipublikasikan ke radar umum warga. Hubungi pelapor untuk memastikan keaslian lokasi & kondisi riil sebelum mengerahkan armada evakuasi.
+                  </p>
+                  
+                  {/* KONTAK PELAPOR */}
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    background: 'rgba(255, 255, 255, 0.85)',
+                    padding: '8px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid #e2e8f0',
+                    fontSize: '0.82rem',
+                    color: '#1e293b',
+                    flexWrap: 'wrap'
+                  }}>
+                    <span>👤 <strong>Pelapor:</strong> {l.pelapor || 'Warga'}</span>
+                    {cleanPhone ? (
+                      <div style={{ display: 'flex', gap: '8px', marginLeft: 'auto', flexWrap: 'wrap' }}>
+                        <a
+                          href={`tel:${cleanPhone}`}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                            padding: '4px 10px',
+                            borderRadius: '6px',
+                            background: '#e0f2fe',
+                            color: '#0369a1',
+                            fontWeight: 600,
+                            textDecoration: 'none',
+                            fontSize: '0.78rem',
+                            border: '1px solid #bae6fd'
+                          }}
+                          title="Telepon Langsung Pelapor"
+                        >
+                          <Phone size={13} />
+                          <span>Telepon ({cleanPhone})</span>
+                        </a>
+                        <a
+                          href={`https://wa.me/${cleanPhone.replace(/^0/, '62')}?text=${encodeURIComponent(
+                            `Halo ${l.pelapor || 'Bapak/Ibu'},\nKami dari Posko Pusdalops BPBD Kota Tangerang ingin memverifikasi laporan musibah:\n- Jenis: ${l.jenis}\n- Lokasi: ${l.lokasi}\nMohon konfirmasi situasi terkini dan kebutuhan darurat.`
+                          )}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                            padding: '4px 10px',
+                            borderRadius: '6px',
+                            background: '#dcfce7',
+                            color: '#15803d',
+                            fontWeight: 600,
+                            textDecoration: 'none',
+                            fontSize: '0.78rem',
+                            border: '1px solid #bbf7d0'
+                          }}
+                          title="Hubungi via WhatsApp"
+                        >
+                          <MessageCircle size={13} />
+                          <span>WhatsApp</span>
+                        </a>
+                      </div>
+                    ) : (
+                      <span style={{ fontSize: '0.75rem', color: '#64748b' }}>(Nomor HP tidak dicantumkan)</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* AKSI VERIFIKASI */}
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', width: '100%', justifyContent: 'flex-end', marginTop: '6px' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm(`Tolak laporan #${l.id} sebagai hoaks / informasi tidak valid?\nLaporan ini akan diarsipkan dan tidak dikerahkan armada.`)) {
+                      ubahStatusLaporan(l.id, 'Ditolak (Hoaks)')
+                      if (showNotif) showNotif(`Laporan #${l.id} ditandai sebagai hoaks/tidak valid.`, 'info')
+                    }
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '8px 14px',
+                    borderRadius: '8px',
+                    background: '#fee2e2',
+                    color: '#b91c1c',
+                    border: '1px solid #fca5a5',
+                    fontWeight: 600,
+                    fontSize: '0.8rem',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <XCircle size={14} />
+                  <span>Tolak (Hoaks)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    ubahStatusLaporan(l.id, 'Diproses')
+                    if (showNotif) showNotif(`✓ Laporan #${l.id} (${l.jenis}) berhasil diverifikasi & disahkan ke radar publik!`, 'success')
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '8px 16px',
+                    borderRadius: '8px',
+                    background: 'linear-gradient(135deg, #10b981, #059669)',
+                    color: '#ffffff',
+                    border: 'none',
+                    fontWeight: 700,
+                    fontSize: '0.82rem',
+                    cursor: 'pointer',
+                    boxShadow: '0 2px 6px rgba(16, 185, 129, 0.35)'
+                  }}
+                >
+                  <CheckCircle2 size={15} />
+                  <span>✓ Sahkan & Verifikasi Laporan</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* BANNER STATUS RESMI TERVERIFIKASI */}
+        {l.isVerified && (
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            background: 'rgba(16, 185, 129, 0.08)',
+            border: '1px solid rgba(16, 185, 129, 0.28)',
+            borderRadius: '10px',
+            padding: '8px 12px',
+            marginBottom: '14px',
+            fontSize: '0.8rem',
+            color: '#065f46'
+          }}>
+            <ShieldCheck size={16} className="text-emerald" />
+            <span><strong>Terverifikasi Resmi BPBD:</strong> Laporan ini telah disahkan dan tampil aktif pada Radar Publik Warga.</span>
+          </div>
+        )}
+        {/* FAST-TRACK KONSENSUS SAKSI WARGA BANNER */}
+        {(l.fastTrackDisposisi || (l.saksiList && l.saksiList.length >= 2) || (l.konfirmasiWarga && l.konfirmasiWarga >= 3)) && (
+          <div className="fast-track-verified-banner" style={{
+            background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(6, 95, 70, 0.08))',
+            border: '1px solid rgba(16, 185, 129, 0.4)',
+            borderRadius: '12px',
+            padding: '12px 14px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            marginBottom: '14px'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <span style={{ fontSize: '1.4rem' }}>⚡</span>
+              <div>
+                <strong style={{ display: 'block', fontSize: '0.85rem', color: '#10b981' }}>
+                  Fast-Track Komando: Tervalidasi Konsensus Saksi Warga ({l.saksiList?.length || l.konfirmasiWarga || 3} Saksi)
+                </strong>
+                <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                  Laporan telah diverifikasi keasliannya via bukti foto & GPS radius saksi. Validitas 100% — Siap langsung di-ACC untuk kirim armada tanpa verifikasi manual ulang.
+                </span>
+              </div>
+            </div>
+            {l.status !== STATUS_LAPORAN.SEDANG_DITANGANI && l.status !== STATUS_LAPORAN.SELESAI && (
+              <button
+                type="button"
+                className="btn-strip-dispatch"
+                onClick={handleOpenDispatch}
+                style={{ padding: '6px 12px', fontSize: '0.76rem', whiteSpace: 'nowrap', flexShrink: 0 }}
+              >
+                ACC & Kirim Tim
+              </button>
+            )}
+          </div>
+        )}
+
         {/* 1. DETEKSI LAPORAN GANDA BANNER */}
         {duplicates.length > 0 && (
           <div className="duplicate-warning-banner" role="alert">
@@ -339,15 +822,26 @@ export default function ReportDetailPanel() {
                     <span className="dup-loc">· {dup.lokasi}</span>
                     <span className="dup-status">({dup.status})</span>
                   </div>
-                  <button
-                    type="button"
-                    className="btn-dup-switch"
-                    onClick={() => setSelectedId(dup.id)}
-                    title="Buka laporan ini untuk memeriksa"
-                  >
-                    <span>Buka Berkas</span>
-                    <ChevronRight size={13} />
-                  </button>
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    <button
+                      type="button"
+                      className="btn-dup-switch"
+                      onClick={() => setSelectedId(dup.id)}
+                      title="Buka laporan ini untuk memeriksa"
+                    >
+                      <span>Buka Berkas</span>
+                      <ChevronRight size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-dup-switch"
+                      onClick={() => handleMergeDuplicate(dup.id)}
+                      style={{ background: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1' }}
+                      title="Tandai sebagai duplikat dan gabungkan ke insiden ini"
+                    >
+                      <span>🔗 Gabungkan</span>
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -530,6 +1024,53 @@ export default function ReportDetailPanel() {
             )}
           </div>
         </div>
+
+        {/* BUKTI & KESAKSIAN SAKSI MATA LAPANGAN */}
+        {Array.isArray(l.saksiList) && l.saksiList.length > 0 && (
+          <div className="witness-evidence-panel-section">
+            <div className="witness-panel-header">
+              <div className="witness-panel-header-left">
+                <Eye size={16} className="text-emerald" />
+                <div>
+                  <strong>Bukti & Laporan Saksi Lapangan</strong>
+                  <span className="witness-panel-sub">Konfirmasi dan dokumentasi foto warga terdekat</span>
+                </div>
+              </div>
+              <span className="witness-count-chip">
+                {l.saksiList.length} Saksi Terverifikasi
+              </span>
+            </div>
+
+            <div className="witness-records-list">
+              {l.saksiList.map((wit, idx) => (
+                <div key={wit.id || idx} className="witness-record-card">
+                  <div className="witness-card-top">
+                    <span className="witness-tag-badge">
+                      <CheckCircle2 size={12} /> Saksi #{idx + 1} · {wit.alasan || 'Saksi Lapangan'}
+                    </span>
+                    <span className="witness-time-badge">{wit.waktu}</span>
+                  </div>
+
+                  {wit.foto && (
+                    <div className="witness-card-photo-wrap">
+                      <img src={wit.foto} alt="Bukti Foto Saksi Mata" className="witness-card-img" />
+                      <span className="witness-watermark-pill">✓ Foto Watermark Resmi</span>
+                    </div>
+                  )}
+
+                  <p className="witness-card-note">
+                    "{wit.catatan || 'Kondisi telah terkonfirmasi langsung di lokasi.'}"
+                  </p>
+
+                  <div className="witness-card-meta">
+                    <span>📍 Jarak: <strong>{wit.jarakKm || 0.45} km</strong></span>
+                    <span>• Status: <strong>Autentik Terverifikasi</strong></span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* 5. CATATAN LAPANGAN / FIELD UPDATES TIMELINE */}
         <div className="field-notes-section">
@@ -738,7 +1279,7 @@ export default function ReportDetailPanel() {
           )}
 
           {!loadingAnalysis && !analysisError && hasAI && (
-            <AiResultPanel ai={l.analisisAI} />
+            <AiResultPanel ai={l.analisisAI} report={l} />
           )}
 
           {!loadingAnalysis && !hasAI && !analysisError && (

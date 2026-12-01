@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { Package, Compass, ArrowRight, ChevronDown, ChevronUp } from 'lucide-react'
+import { Package, Compass, ArrowRight, ChevronDown, ChevronUp, X, ShieldAlert } from 'lucide-react'
 import { useApp } from '../context/AppContext'
+import { HAZARD_LEVEL_META } from '../utils/hazardClustering'
+import { ACTIVE_VOLCANOES } from '../data/dummyData'
 import './DisasterMap.css'
 
 function getDisasterIconSvg(jenis, color) {
@@ -86,10 +88,33 @@ const FREE_MAP_LAYERS = {
   },
 }
 
-export default function DisasterMap() {
+const REGION_MAP_PRESETS = {
+  semua: { center: [-0.7893, 113.9213], zoom: 5 },
+  banten: { center: [-6.2088, 106.6385], zoom: 12 },
+  sumbar: { center: [-0.2620, 100.2750], zoom: 11 },
+  ntt: { center: [-8.5380, 122.7820], zoom: 11 },
+  kaltim: { center: [-0.5022, 117.1536], zoom: 12 },
+  jabar: { center: [-6.8172, 107.1425], zoom: 11 },
+  sulteng: { center: [-0.9003, 119.8779], zoom: 11 },
+}
+
+const matchRegionOnMap = (itemWilayah, itemLokasi, reg) => {
+  if (!reg || reg === 'semua') return true
+  const text = `${itemWilayah || ''} ${itemLokasi || ''}`.toLowerCase()
+  if (reg === 'banten') return /tangerang|banten|ciledug|periuk|karawaci|cipondoh/i.test(text)
+  if (reg === 'sumbar') return /agam|padang|sumbar|sumatera barat|marapi|bukittinggi|anai/i.test(text)
+  if (reg === 'ntt') return /flores|ntt|lewotobi|konga|lewolaga|nusa tenggara|wulanggitang|eputobi/i.test(text)
+  if (reg === 'kaltim') return /samarinda|kaltim|kalimantan|palaran|kunjang/i.test(text)
+  if (reg === 'jabar') return /cianjur|majalengka|jawa barat|jabar|cigasong|cugenang/i.test(text)
+  if (reg === 'sulteng') return /palu|sigi|donggala|sulawesi tengah|sulteng/i.test(text)
+  return true
+}
+
+export default function DisasterMap({ regionFilter = 'semua', onlyVerified = false }) {
   const {
     laporan,
     poskoList,
+    zonaRawanList,
     selectedId,
     setSelectedId,
     pickingLocation,
@@ -105,6 +130,8 @@ export default function DisasterMap() {
   const mapInstanceRef = useRef(null)
   const markersLayerRef = useRef(null)
   const circlesLayerRef = useRef(null)
+  const hazardLayerRef = useRef(null)
+  const volcanoLayerRef = useRef(null)
   const pickMarkerRef = useRef(null)
   const currentTileLayerRef = useRef(null)
 
@@ -112,10 +139,18 @@ export default function DisasterMap() {
   const [filterType, setFilterType] = useState('semua')
   const [showShelters, setShowShelters] = useState(true)
   const [showZones, setShowZones] = useState(true)
+  const [showHazardMap, setShowHazardMap] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
+
+  useEffect(() => {
+    if (!mapInstanceRef.current || !regionFilter) return
+    const target = REGION_MAP_PRESETS[regionFilter] || REGION_MAP_PRESETS.semua
+    mapInstanceRef.current.flyTo(target.center, target.zoom, { duration: 1.2 })
+  }, [regionFilter])
   const [searchingAddress, setSearchingAddress] = useState(false)
   const [searchNotice, setSearchNotice] = useState(null)
-  const [isNeedsCollapsed, setIsNeedsCollapsed] = useState(false)
+  const [isNeedsCollapsed, setIsNeedsCollapsed] = useState(true)
+  const [isNeedsDismissed, setIsNeedsDismissed] = useState(false)
 
   // Filter posko paling membutuhkan logistik / kapasitas kritis
   const poskoMembutuhkan = (poskoList || [])
@@ -138,27 +173,53 @@ export default function DisasterMap() {
   }
   const [pickedAddressName, setPickedAddressName] = useState('')
 
-  // Menghubungkan tombol voting konfirmasi warga pada popup HTML Leaflet
-  useEffect(() => {
-    window.salingjagaVote = (reportId, type) => {
-      if (validasiKomunitas) {
-        validasiKomunitas(reportId, type)
-      }
-    }
-    return () => {
-      delete window.salingjagaVote
-    }
-  }, [validasiKomunitas])
+  const activeZonaRawanCount = (regionFilter && regionFilter !== 'semua')
+    ? (zonaRawanList || []).filter((z) => matchRegionOnMap(z.wilayah, `${z.nama || ''} ${z.subWilayah || ''}`, regionFilter)).length
+    : (zonaRawanList || []).length
+
+  const poskoOnlyCount = (poskoList || []).filter(
+    (p) => p.kategori === 'posko' && (regionFilter === 'semua' || matchRegionOnMap(p.wilayah, `${p.nama || ''} ${p.alamat || ''}`, regionFilter))
+  ).length
+
+  const faskesOnlyCount = (poskoList || []).filter(
+    (p) => p.kategori === 'faskes' && (regionFilter === 'semua' || matchRegionOnMap(p.wilayah, `${p.nama || ''} ${p.alamat || ''}`, regionFilter))
+  ).length
 
   useEffect(() => {
     if (!mapContainerRef.current) return
     if (mapInstanceRef.current) return
 
-    const map = L.map(mapContainerRef.current, {
-      center: [-0.7893, 113.9213],
-      zoom: 5,
-      zoomControl: false,
-    })
+    // Bersihkan _leaflet_id jika ada sisa mount sebelumnya agar Leaflet tidak crash
+    if (mapContainerRef.current._leaflet_id) {
+      delete mapContainerRef.current._leaflet_id
+    }
+
+    const isMobileDevice = typeof window !== 'undefined' && window.innerWidth <= 768
+
+    let map
+    try {
+      map = L.map(mapContainerRef.current, {
+        center: [-0.7893, 113.9213],
+        zoom: isMobileDevice ? 4.5 : 5,
+        zoomControl: false,
+        scrollWheelZoom: false,
+        touchZoom: true,
+      })
+    } catch (err) {
+      console.warn('Leaflet container reset warning:', err)
+      if (mapContainerRef.current) {
+        delete mapContainerRef.current._leaflet_id
+        map = L.map(mapContainerRef.current, {
+          center: [-0.7893, 113.9213],
+          zoom: isMobileDevice ? 4.5 : 5,
+          zoomControl: false,
+          scrollWheelZoom: false,
+          touchZoom: true,
+        })
+      }
+    }
+
+    if (!map) return
 
     const initialConfig = FREE_MAP_LAYERS[activeTileLayer] || FREE_MAP_LAYERS.standar
     const tileLayer = L.tileLayer(initialConfig.url, {
@@ -172,9 +233,13 @@ export default function DisasterMap() {
 
     const markersGroup = L.featureGroup().addTo(map)
     const circlesGroup = L.featureGroup().addTo(map)
+    const hazardGroup = L.featureGroup().addTo(map)
+    const volcanoGroup = L.featureGroup().addTo(map)
 
     markersLayerRef.current = markersGroup
     circlesLayerRef.current = circlesGroup
+    hazardLayerRef.current = hazardGroup
+    volcanoLayerRef.current = volcanoGroup
     mapInstanceRef.current = map
 
     map.on('click', async (e) => {
@@ -207,8 +272,17 @@ export default function DisasterMap() {
 
     return () => {
       clearTimeout(resizeTimer)
-      map.remove()
+      try {
+        if (mapInstanceRef.current) {
+          mapInstanceRef.current.remove()
+        }
+      } catch (e) {
+        console.warn('Map cleanup error:', e)
+      }
       mapInstanceRef.current = null
+      if (mapContainerRef.current) {
+        delete mapContainerRef.current._leaflet_id
+      }
     }
   }, [])
 
@@ -234,8 +308,9 @@ export default function DisasterMap() {
     const q = searchQuery.toLowerCase().trim()
 
     const localMatch =
-      laporan.find((l) => l.lokasi.toLowerCase().includes(q) || l.jenis.toLowerCase().includes(q)) ||
-      poskoList.find((p) => p.nama.toLowerCase().includes(q))
+      laporan.find((l) => (l.lokasi || '').toLowerCase().includes(q) || (l.jenis || l.kategori || '').toLowerCase().includes(q)) ||
+      poskoList.find((p) => (p.nama || '').toLowerCase().includes(q)) ||
+      ACTIVE_VOLCANOES.find((v) => (v.nama || '').toLowerCase().includes(q) || (v.lokasi || '').toLowerCase().includes(q))
 
     if (localMatch && localMatch.lat && localMatch.lng) {
       mapInstanceRef.current?.flyTo([localMatch.lat, localMatch.lng], 15, { duration: 1.2 })
@@ -327,29 +402,50 @@ export default function DisasterMap() {
   }, [pickedCoords, pickedAddressName])
 
   useEffect(() => {
-    if (!mapInstanceRef.current || !markersLayerRef.current || !circlesLayerRef.current) return
+    if (!mapInstanceRef.current || !markersLayerRef.current || !circlesLayerRef.current || !hazardLayerRef.current) return
 
     const markersGroup = markersLayerRef.current
     const circlesGroup = circlesLayerRef.current
+    const hazardGroup = hazardLayerRef.current
+    const volcanoGroup = volcanoLayerRef.current
 
     markersGroup.clearLayers()
     circlesGroup.clearLayers()
+    hazardGroup.clearLayers()
+    if (volcanoGroup) volcanoGroup.clearLayers()
 
-    let filteredLaporan = laporan
+    // Hanya tampilkan musibah aktif (sembunyikan laporan palsu/karantina hoaks dan yang sudah selesai)
+    let filteredLaporan = laporan.filter((l) => {
+      if (l.status === 'Karantina Fiktif' || l.terindikasiFiktif) return false
+      if (l.status === 'Selesai' || l.status === 'Digabung (Duplikat)') return false
+      if (onlyVerified) {
+        if (!l.isOfficial && !l.isVerified) {
+          const st = (l.status || '').toLowerCase()
+          if (!['diproses', 'sedang ditangani', 'selesai', 'disahkan', 'terverifikasi'].includes(st)) {
+            return false
+          }
+        }
+      }
+      return true
+    })
+
+    if (regionFilter && regionFilter !== 'semua') {
+      filteredLaporan = filteredLaporan.filter((l) => matchRegionOnMap(l.wilayah, l.lokasi, regionFilter))
+    }
     if (filterType === 'kritis') {
-      filteredLaporan = laporan.filter((l) => l.analisisAI?.prioritas === 'kritis')
-    } else if (filterType !== 'semua' && filterType !== 'posko') {
-      filteredLaporan = laporan.filter((l) => l.jenis.toLowerCase().includes(filterType.toLowerCase()))
+      filteredLaporan = filteredLaporan.filter((l) => l.analisisAI?.prioritas === 'kritis')
+    } else if (filterType !== 'semua' && filterType !== 'posko' && filterType !== 'faskes' && filterType !== 'gunung') {
+      filteredLaporan = filteredLaporan.filter((l) => (l.jenis || l.kategori || '').toLowerCase().includes(filterType.toLowerCase()))
     }
 
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase()
       filteredLaporan = filteredLaporan.filter(
-        (l) => l.lokasi.toLowerCase().includes(q) || l.jenis.toLowerCase().includes(q)
+        (l) => (l.lokasi || '').toLowerCase().includes(q) || (l.jenis || l.kategori || '').toLowerCase().includes(q)
       )
     }
 
-    if (filterType !== 'posko') {
+    if (filterType !== 'posko' && filterType !== 'faskes' && filterType !== 'gunung') {
       filteredLaporan.forEach((item) => {
         if (!item.lat || !item.lng) return
 
@@ -368,23 +464,11 @@ export default function DisasterMap() {
 
         const marker = L.marker([item.lat, item.lng], { icon: customIcon })
 
-        const yaCount = item.konfirmasiWarga || (item.voteYa && item.voteYa.length) || 1
-        const tidakCount = item.laporanHoaks || (item.voteTidak && item.voteTidak.length) || 0
-        const isVerifiedCommunity = yaCount >= 3 || (item.statusVerifikasi && item.statusVerifikasi.includes('Terverifikasi'))
-        const isRemoteReport = item.isLocalReporter === false || (item.jarakPelaporKm && item.jarakPelaporKm > 15)
-
         const popupContent = `
           <div class="map-popup-card">
             <div class="map-popup-badge-row">
               <span class="popup-badge ${prio}">Prioritas ${prio.toUpperCase()}</span>
               <span class="popup-status">${item.status}</span>
-            </div>
-
-            <!-- Validasi Komunitas (Anti-Laporan Fiktif) -->
-            <div class="map-popup-trust-row">
-              <span class="popup-trust-tag ${isVerifiedCommunity ? 'tag-verified' : isRemoteReport ? 'tag-remote' : 'tag-pending'}">
-                ${isVerifiedCommunity ? '🛡️ Terverifikasi Warga (' + yaCount + ' Valid)' : isRemoteReport ? '🛰️ Laporan Jarak Jauh (~' + (item.jarakPelaporKm || 20) + ' km)' : '🟡 Butuh Konfirmasi (' + yaCount + '/3 Warga)'}
-              </span>
             </div>
 
             <h4 class="map-popup-title">${item.jenis}</h4>
@@ -405,18 +489,7 @@ export default function DisasterMap() {
               </div>
             </div>
 
-            <p class="map-popup-desc">${item.kondisi.substring(0, 110)}...</p>
-
-            <!-- Tombol Konfirmasi Warga Langsung di Peta -->
-            <div class="map-popup-vote-actions">
-              <button type="button" class="btn-popup-vote-btn vote-yes" onclick="window.salingjagaVote && window.salingjagaVote('${item.id}', 'ya')" title="Konfirmasi musibah ini benar ada di lokasi">
-                👍 Benar Ada (${yaCount})
-              </button>
-              <button type="button" class="btn-popup-vote-btn vote-no" onclick="window.salingjagaVote && window.salingjagaVote('${item.id}', 'tidak')" title="Tandai laporan fiktif atau hoaks">
-                👎 Hoaks (${tidakCount})
-              </button>
-            </div>
-
+            <p class="map-popup-desc">${(item.kondisi || item.deskripsi || '').substring(0, 140)}...</p>
           </div>
         `
 
@@ -444,8 +517,18 @@ export default function DisasterMap() {
       })
     }
 
-    if (showShelters && (filterType === 'semua' || filterType === 'posko')) {
-      poskoList.forEach((posko) => {
+    if (showShelters && (filterType === 'semua' || filterType === 'posko' || filterType === 'faskes')) {
+      let filteredPosko = (regionFilter && regionFilter !== 'semua')
+        ? poskoList.filter((p) => matchRegionOnMap(p.wilayah, `${p.nama || ''} ${p.alamat || ''}`, regionFilter))
+        : poskoList
+
+      if (filterType === 'posko') {
+        filteredPosko = filteredPosko.filter((p) => p.kategori === 'posko')
+      } else if (filterType === 'faskes') {
+        filteredPosko = filteredPosko.filter((p) => p.kategori === 'faskes')
+      }
+
+      filteredPosko.forEach((posko) => {
         const shelterIcon = L.divIcon({
           className: 'shelter-map-icon',
           html: getPoskoIconSvg(posko.kategori),
@@ -457,39 +540,247 @@ export default function DisasterMap() {
         const badgeLabel =
           posko.kategori === 'posko' ? 'Posko Evakuasi' : posko.kategori === 'faskes' ? 'Fasilitas Medis' : 'Depo Logistik'
 
+        const fasList = Array.isArray(posko.fasilitas)
+          ? posko.fasilitas
+          : (typeof posko.fasilitas === 'string' && posko.fasilitas)
+          ? posko.fasilitas.split(',').map((s) => s.trim())
+          : ['Dapur Umum', 'Tenda Medis Lapangan']
+
         const shelterPopup = `
           <div class="map-popup-card">
             <div class="map-popup-badge-row">
               <span class="popup-badge shelter-badge">${badgeLabel}</span>
-              <span class="popup-status">${posko.statusPasokan}</span>
+              <span class="popup-status">${posko.statusPasokan || 'Siaga Aktif'}</span>
             </div>
-            <h4 class="map-popup-title">${posko.nama}</h4>
+            <h4 class="map-popup-title">${posko.nama || 'Posko Evakuasi'}</h4>
             <div class="map-popup-stats">
               <div class="popup-stat-item">
-                <strong>${posko.terisi} / ${posko.kapasitas}</strong>
+                <strong>${posko.terisi || 0} / ${posko.kapasitas || 0}</strong>
                 <span>Kapasitas Jiwa</span>
               </div>
               <div class="popup-stat-item">
-                <strong>${posko.fasilitas.length}</strong>
+                <strong>${fasList.length}</strong>
                 <span>Fasilitas Terpasang</span>
               </div>
             </div>
             <ul class="shelter-facility-list">
-              ${posko.fasilitas.map((f) => `<li>✓ ${f}</li>`).join('')}
+              ${fasList.map((f) => `<li>✓ ${f}</li>`).join('')}
             </ul>
-            <div class="shelter-contact">📞 Koordinator: ${posko.kontak}</div>
+            <div class="shelter-contact">📞 Koordinator: ${posko.kontak || 'Posko Satgas BPBD'}</div>
           </div>
         `
         shelterMarker.bindPopup(shelterPopup, { maxWidth: 320, className: 'salingjaga-map-popup' })
         markersGroup.addLayer(shelterMarker)
       })
     }
+
+    // 3. LAYER ZONA RAWAN BENCANA (AMBANG BATAS RADIUS RW 300 - 500 METER)
+    if (showHazardMap) {
+      const filteredZones = (regionFilter && regionFilter !== 'semua')
+        ? (zonaRawanList || []).filter((z) => matchRegionOnMap(z.wilayah, `${z.nama || ''} ${z.subWilayah || ''}`, regionFilter))
+        : (zonaRawanList || [])
+
+      filteredZones.forEach((zone) => {
+        if (!zone.lat || !zone.lng) return
+        const meta = HAZARD_LEVEL_META[zone.tingkat] || HAZARD_LEVEL_META.waspada
+
+        // Lingkaran Radius Bahaya Setingkat RW (300 - 500m)
+        const circle = L.circle([zone.lat, zone.lng], {
+          radius: zone.radius || 450,
+          color: meta.borderColor,
+          weight: zone.tingkat === 'awas' ? 2.5 : 2,
+          opacity: 0.9,
+          fillColor: meta.fillColor,
+          fillOpacity: zone.tingkat === 'awas' ? 0.22 : zone.tingkat === 'siaga' ? 0.17 : 0.13,
+          dashArray: zone.tingkat === 'awas' ? '6, 6' : '4, 8',
+          className: `hazard-circle-${zone.tingkat}`,
+        })
+
+        // Badge Pin Tengah
+        const badgeHtml = `
+          <div class="custom-hazard-badge badge-${zone.tingkat}">
+            <span class="hazard-badge-icon">${meta.icon}</span>
+            <span class="hazard-badge-level">${meta.singkat}</span>
+            <span class="hazard-badge-count">${zone.jumlahLaporan} Lap</span>
+          </div>
+        `
+        const badgeIcon = L.divIcon({
+          className: 'hazard-badge-div',
+          html: badgeHtml,
+          iconSize: [110, 26],
+          iconAnchor: [55, 13],
+        })
+        const centerMarker = L.marker([zone.lat, zone.lng], { icon: badgeIcon, zIndexOffset: 250 })
+
+        const popupContent = `
+          <div class="map-popup-card hazard-popup-card">
+            <div class="map-popup-badge-row">
+              <span class="popup-badge ${zone.tingkat === 'awas' ? 'kritis' : zone.tingkat === 'siaga' ? 'tinggi' : 'sedang'}">
+                🛡️ ${meta.label.toUpperCase()}
+              </span>
+              <span class="popup-status">Radius RW (${zone.radius || 450}m)</span>
+            </div>
+
+            <div class="map-popup-trust-row">
+              <span class="popup-trust-tag tag-verified">
+                ✅ ${zone.statusVerifikasi || 'Tervalidasi Komunitas'}
+              </span>
+            </div>
+
+            <h4 class="map-popup-title">${zone.nama}</h4>
+            <div class="map-popup-loc">📍 ${zone.wilayah}${zone.subWilayah ? ' • ' + zone.subWilayah : ''}</div>
+
+            <div class="map-popup-stats">
+              <div class="popup-stat-item">
+                <strong>${zone.jumlahLaporan}</strong>
+                <span>Laporan Warga</span>
+              </div>
+              <div class="popup-stat-item">
+                <strong>${zone.skorValidasi || 0}/10</strong>
+                <span>Skor Bobot</span>
+              </div>
+              <div class="popup-stat-item">
+                <strong>${zone.radius || 450}m</strong>
+                <span>Radius RW</span>
+              </div>
+            </div>
+
+            <p class="map-popup-desc"><strong>Karakteristik Risiko:</strong> ${zone.deskripsi || ''}</p>
+
+            <div class="hazard-mitigation-box">
+              <div class="mitigation-title">⚠️ Tindakan & Jalur Evakuasi:</div>
+              <p class="mitigation-text">${zone.rekomendasiMitigasi || 'Ikuti arahan RT/RW menuju titik evakuasi aman.'}</p>
+              ${zone.titikEvakuasiAman ? `<div class="mitigation-shelter">🎯 <strong>Titik Kumpul:</strong> ${zone.titikEvakuasiAman}</div>` : ''}
+              ${zone.poskoTerdekat ? `<div class="mitigation-shelter">🏠 <strong>Posko Rujukan:</strong> ${zone.poskoTerdekat}</div>` : ''}
+            </div>
+          </div>
+        `
+
+        circle.bindPopup(popupContent, { maxWidth: 340, className: 'salingjaga-map-popup' })
+        centerMarker.bindPopup(popupContent, { maxWidth: 340, className: 'salingjaga-map-popup' })
+
+        hazardGroup.addLayer(circle)
+        hazardGroup.addLayer(centerMarker)
+      })
+    }
+
+    // 4. LAYER GUNUNG BERAPI AKTIF (PVMBG MAGMA INDONESIA)
+    if (volcanoGroup && filterType !== 'posko' && filterType !== 'faskes') {
+      let displayVolcanoes = ACTIVE_VOLCANOES
+      if (regionFilter && regionFilter !== 'semua') {
+        displayVolcanoes = ACTIVE_VOLCANOES.filter((v) => matchRegionOnMap(v.wilayah, `${v.nama} ${v.lokasi}`, regionFilter))
+      }
+      if (filterType === 'kritis') {
+        displayVolcanoes = displayVolcanoes.filter((v) => v.levelCode >= 4)
+      }
+
+      displayVolcanoes.forEach((volcano) => {
+        if (!volcano.lat || !volcano.lng) return
+
+        const isAwas = volcano.levelCode === 4
+        const color = isAwas ? '#dc2626' : volcano.levelCode === 3 ? '#ea580c' : '#d97706'
+        const pulseAnimClass = isAwas ? 'pulse-awas' : 'pulse-siaga'
+
+        const volcanoIcon = L.divIcon({
+          className: 'volcano-map-icon',
+          html: `
+            <div class="custom-marker-wrapper volcano-marker-wrapper">
+              <div class="custom-marker-pulse ${pulseAnimClass}" style="background-color: ${color}"></div>
+              <div class="custom-marker-pin volcano-pin" style="background-color: ${color}; border: 2px solid #ffffff;">
+                <span class="volcano-emoji">🌋</span>
+              </div>
+            </div>
+          `,
+          iconSize: [40, 40],
+          iconAnchor: [20, 20],
+        })
+
+        const marker = L.marker([volcano.lat, volcano.lng], { icon: volcanoIcon, zIndexOffset: 300 })
+
+        const popupContent = `
+          <div class="map-popup-card volcano-popup-card">
+            <div class="map-popup-badge-row">
+              <span class="popup-badge ${volcano.levelClass}">🌋 ${volcano.level.toUpperCase()}</span>
+              <span class="popup-status">Radius ${volcano.radiusBahayaKm} Km</span>
+            </div>
+            <div class="map-popup-trust-row">
+              <span class="popup-trust-tag tag-verified">
+                🌋 PVMBG MAGMA Indonesia
+              </span>
+              ${volcano.statusVONA ? `<span class="popup-vona-badge">VONA: ${volcano.statusVONA}</span>` : ''}
+            </div>
+
+            <h4 class="map-popup-title">${volcano.nama}</h4>
+            <div class="map-popup-loc">📍 ${volcano.lokasi}</div>
+
+            <div class="map-popup-stats">
+              <div class="popup-stat-item">
+                <strong>${volcano.radiusBahayaKm} km</strong>
+                <span>Radius Steril</span>
+              </div>
+              <div class="popup-stat-item">
+                <strong>${volcano.radiusSektoralKm || volcano.radiusBahayaKm} km</strong>
+                <span>Sektoral</span>
+              </div>
+              <div class="popup-stat-item">
+                <strong>Level ${volcano.levelCode}</strong>
+                <span>Tingkat Siaga</span>
+              </div>
+            </div>
+
+            <p class="map-popup-desc"><strong>Aktivitas Terkini:</strong> ${volcano.keterangan}</p>
+
+            <div class="volcano-mitigation-box">
+              <div class="mitigation-title">⚠️ Rekomendasi PVMBG:</div>
+              <p class="mitigation-text">${volcano.rekomendasi}</p>
+              <div class="mitigation-shelter">📡 <strong>Pos Pengamatan:</strong> ${volcano.posPengamatan}</div>
+            </div>
+          </div>
+        `
+
+        marker.bindPopup(popupContent, { maxWidth: 340, className: 'salingjaga-map-popup' })
+        volcanoGroup.addLayer(marker)
+
+        // Lingkaran radius bahaya steril
+        if (showZones && volcano.radiusBahayaKm) {
+          const circle = L.circle([volcano.lat, volcano.lng], {
+            radius: volcano.radiusBahayaKm * 1000,
+            color: color,
+            weight: 2.5,
+            opacity: 0.9,
+            fillColor: color,
+            fillOpacity: isAwas ? 0.22 : 0.16,
+            dashArray: '5, 8',
+            className: `volcano-circle-${volcano.levelClass}`,
+          })
+          circle.bindPopup(popupContent, { maxWidth: 340, className: 'salingjaga-map-popup' })
+          volcanoGroup.addLayer(circle)
+        }
+
+        // Zona sektoral bukaan kawah
+        if (showZones && volcano.radiusSektoralKm && volcano.radiusSektoralKm > volcano.radiusBahayaKm) {
+          const sectorCircle = L.circle([volcano.lat, volcano.lng], {
+            radius: volcano.radiusSektoralKm * 1000,
+            color: '#f97316',
+            weight: 1.5,
+            opacity: 0.7,
+            fillColor: '#ea580c',
+            fillOpacity: 0.08,
+            dashArray: '8, 8',
+          })
+          volcanoGroup.addLayer(sectorCircle)
+        }
+      })
+    }
   }, [
     laporan,
     poskoList,
+    zonaRawanList,
+    regionFilter,
     filterType,
     showShelters,
     showZones,
+    showHazardMap,
     searchQuery,
     setSelectedId,
   ])
@@ -498,9 +789,10 @@ export default function DisasterMap() {
     if (!selectedId || !mapInstanceRef.current) return
     const item =
       laporan.find((l) => l.id === selectedId) ||
-      poskoList.find((p) => p.id === selectedId)
+      poskoList.find((p) => p.id === selectedId) ||
+      ACTIVE_VOLCANOES.find((v) => v.id === selectedId)
     if (item && item.lat && item.lng) {
-      mapInstanceRef.current.flyTo([item.lat, item.lng], 14, { duration: 1 })
+      mapInstanceRef.current.flyTo([item.lat, item.lng], 13, { duration: 1.2 })
     }
   }, [selectedId, laporan, poskoList])
 
@@ -531,69 +823,140 @@ export default function DisasterMap() {
 
   return (
     <div className="disaster-map-wrapper">
-      {/* TOOLBAR ASLI DENGAN PILIHAN MODEL PETA LEBIH LENGKAP */}
+      {/* TOOLBAR MODEL BERSIH & ADAPTIF MOBILE (TIDAK MEMBOROSKAN LAYAR) */}
       <div className="map-toolbar-clean">
-        <form className="map-search-box-clean" onSubmit={handleSearchSubmit}>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
-          <input
-            type="text"
-            placeholder="Cari desa, kota, bencana, atau alamat di Indonesia..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-          {searchQuery && (
-            <button type="button" className="btn-clear-search" onClick={() => setSearchQuery('')}>
-              ×
+        <div className="map-toolbar-top-row">
+          <form className="map-search-box-clean" onSubmit={handleSearchSubmit}>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="text"
+              placeholder="Cari lokasi, kota, bencana..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            {searchQuery && (
+              <button type="button" className="btn-clear-search" onClick={() => setSearchQuery('')}>
+                ×
+              </button>
+            )}
+            <button type="submit" className="btn-search-go" disabled={searchingAddress} title="Cari lokasi di peta">
+              {searchingAddress ? '⏳' : 'Cari'}
             </button>
-          )}
-          <button type="submit" className="btn-search-go" disabled={searchingAddress} title="Cari lokasi di peta">
-            {searchingAddress ? '⏳...' : 'Cari'}
-          </button>
-        </form>
+          </form>
 
-        {/* 3 PILIHAN MODEL PETA: STANDAR, SATELIT, MEDAN */}
-        <div className="map-layer-pills-clean" role="group" aria-label="Pilihan Model Peta">
-          {Object.values(FREE_MAP_LAYERS).map((layer) => (
+          <button className="btn-locate-clean" onClick={handleLocateMe} title="Temukan Posisi Saya Saat Ini">
+            <span className="locate-icon">📍</span>
+            <span className="locate-text">Posisi Saya</span>
+          </button>
+        </div>
+
+        {/* BARIS KONTROL SWIPEABLE HORIZONTAL: MODEL PETA & FILTER KATEGORI SATU BARIS */}
+        <div className="map-toolbar-scroll-row">
+          {/* 3 PILIHAN MODEL PETA: STANDAR, SATELIT, MEDAN */}
+          <div className="map-layer-pills-clean" role="group" aria-label="Pilihan Model Peta">
+            {Object.values(FREE_MAP_LAYERS).map((layer) => (
+              <button
+                key={layer.id}
+                type="button"
+                className={`clean-pill layer-pill ${activeTileLayer === layer.id ? 'active' : ''}`}
+                onClick={() => setActiveTileLayer(layer.id)}
+                title={`Ganti peta ke model ${layer.label}`}
+              >
+                <span className="layer-pill-icon">{layer.icon}</span>
+                <span>{layer.label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="map-filter-pills-clean">
             <button
-              key={layer.id}
-              type="button"
-              className={`clean-pill layer-pill ${activeTileLayer === layer.id ? 'active' : ''}`}
-              onClick={() => setActiveTileLayer(layer.id)}
-              title={`Ganti peta ke model ${layer.label}`}
+              className={`clean-pill ${filterType === 'semua' ? 'active' : ''}`}
+              onClick={() => { setFilterType('semua'); setShowShelters(true); }}
             >
-              <span className="layer-pill-icon">{layer.icon}</span>
-              <span>{layer.label}</span>
+              Semua
             </button>
-          ))}
-        </div>
+            <button
+              className={`clean-pill pill-danger ${filterType === 'kritis' ? 'active' : ''}`}
+              onClick={() => { setFilterType('kritis'); setShowShelters(false); }}
+            >
+              Kritis
+            </button>
+            <button
+              className={`clean-pill pill-safe pill-posko ${filterType === 'posko' ? 'active' : ''}`}
+              onClick={() => {
+                setFilterType('posko')
+                setShowShelters(true)
+                if (mapInstanceRef.current && poskoList && poskoList.length > 0) {
+                  const valid = poskoList.filter((p) => p.lat && p.lng && p.kategori === 'posko')
+                  if (valid.length > 0) {
+                    const bounds = L.latLngBounds(valid.map((p) => [p.lat, p.lng]))
+                    mapInstanceRef.current.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 })
+                  }
+                }
+              }}
+              title="Tampilkan & arahkan peta ke Posko Pengungsian"
+            >
+              🏕️ Posko ({poskoOnlyCount})
+            </button>
+            <button
+              className={`clean-pill pill-faskes ${filterType === 'faskes' ? 'active' : ''}`}
+              onClick={() => {
+                setFilterType('faskes')
+                setShowShelters(true)
+                if (mapInstanceRef.current && poskoList && poskoList.length > 0) {
+                  const valid = poskoList.filter((p) => p.lat && p.lng && p.kategori === 'faskes')
+                  if (valid.length > 0) {
+                    const bounds = L.latLngBounds(valid.map((p) => [p.lat, p.lng]))
+                    mapInstanceRef.current.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 })
+                  }
+                }
+              }}
+              title="Tampilkan & arahkan peta ke Fasilitas Medis & RS Darurat"
+            >
+              🏥 Faskes ({faskesOnlyCount})
+            </button>
+            <button
+              type="button"
+              className={`clean-pill pill-hazard ${showHazardMap ? 'active' : ''}`}
+              onClick={() => setShowHazardMap(!showHazardMap)}
+              title="Tampilkan atau sembunyikan Peta Rawan Bencana (Ambang Batas Radius RW 300-500m)"
+            >
+              🛡️ Rawan RW ({activeZonaRawanCount})
+            </button>
+            <button
+              type="button"
+              className={`clean-pill pill-volcano ${filterType === 'gunung' ? 'active' : ''}`}
+              onClick={() => {
+                setFilterType('gunung')
+                setShowShelters(false)
+                if (mapInstanceRef.current && ACTIVE_VOLCANOES.length > 0) {
+                  const bounds = L.latLngBounds(ACTIVE_VOLCANOES.map((v) => [v.lat, v.lng]))
+                  mapInstanceRef.current.fitBounds(bounds, { padding: [50, 50], maxZoom: 8 })
+                }
+              }}
+              title="Tampilkan dan arahkan peta ke 6 Gunung Api Aktif se-Indonesia"
+            >
+              🌋 Gunung Api ({ACTIVE_VOLCANOES.length})
+            </button>
 
-        <div className="map-filter-pills-clean">
-          <button
-            className={`clean-pill ${filterType === 'semua' ? 'active' : ''}`}
-            onClick={() => { setFilterType('semua'); setShowShelters(true); }}
-          >
-            Semua
-          </button>
-          <button
-            className={`clean-pill pill-danger ${filterType === 'kritis' ? 'active' : ''}`}
-            onClick={() => { setFilterType('kritis'); setShowShelters(false); }}
-          >
-            Kritis
-          </button>
-          <button
-            className={`clean-pill pill-safe ${filterType === 'posko' ? 'active' : ''}`}
-            onClick={() => { setFilterType('posko'); setShowShelters(true); }}
-          >
-            Posko
-          </button>
+            {poskoMembutuhkan.length > 0 && (
+              <button
+                type="button"
+                className={`clean-pill pill-posko-kritis ${!isNeedsDismissed && !isNeedsCollapsed ? 'active' : ''}`}
+                onClick={() => {
+                  setIsNeedsDismissed(false)
+                  setIsNeedsCollapsed(false)
+                }}
+                title="Tampilkan & buka kembali panel Posko Paling Membutuhkan Logistik"
+              >
+                📦 Posko Kritis ({poskoMembutuhkan.length})
+              </button>
+            )}
+          </div>
         </div>
-
-        <button className="btn-locate-clean" onClick={handleLocateMe} title="Temukan Posisi Saya">
-          Posisi Saya
-        </button>
       </div>
 
       {searchNotice && (
@@ -653,8 +1016,17 @@ export default function DisasterMap() {
       <div className="map-bottom-bar-clean">
         <div className="map-legend-clean">
           <span className="leg-item"><span className="leg-dot dot-red" /> Bencana</span>
-          <span className="leg-item"><span className="leg-dot dot-green" /> Posko & Evakuasi</span>
-          <span className="leg-item"><span className="leg-dot dot-blue" /> Faskes Medis</span>
+          <span className="leg-item"><span className="leg-dot dot-green" /> 🏕️ Posko</span>
+          <span className="leg-item"><span className="leg-dot dot-blue" /> 🏥 Faskes Medis</span>
+          <span className="leg-item"><span className="leg-dot dot-volcano" /> 🌋 Gunung Api</span>
+          {showHazardMap && (
+            <span className="leg-item leg-hazard-group" title="Zona Rawan Bencana (Ambang Batas Radius RW 300-500m)">
+              <span className="leg-hazard-title">🛡️ Rawan RW:</span>
+              <span className="hazard-leg-dot dot-awas" title="Awas: ≥10 Laporan Warga / Validasi BPBD">🔴 Awas (≥10)</span>
+              <span className="hazard-leg-dot dot-siaga" title="Siaga: 5-9 Laporan Warga">🟠 Siaga (5-9)</span>
+              <span className="hazard-leg-dot dot-waspada" title="Waspada: 3-4 Laporan Warga">🟡 Waspada (3-4)</span>
+            </span>
+          )}
         </div>
       </div>
 
@@ -664,42 +1036,65 @@ export default function DisasterMap() {
         className={`map-canvas ${pickingLocation ? 'is-picking-location' : ''}`}
       />
 
-      {/* PANEL KECIL DI PETA: POSKO PALING MEMBUTUHKAN LOGISTIK */}
-      {poskoMembutuhkan.length > 0 && (
+      {/* PANEL MINIMALIS DI PETA: POSKO PALING MEMBUTUHKAN LOGISTIK */}
+      {poskoMembutuhkan.length > 0 && !isNeedsDismissed && (
         <aside
-          className={`map-needs-panel ${isNeedsCollapsed ? 'collapsed' : ''}`}
+          className={`map-needs-panel ${isNeedsCollapsed ? 'collapsed' : 'expanded'}`}
           aria-label="Panel posko paling membutuhkan bantuan logistik"
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
         >
-          <div
-            className="needs-panel-header"
-            onClick={() => setIsNeedsCollapsed(!isNeedsCollapsed)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') setIsNeedsCollapsed(!isNeedsCollapsed)
-            }}
-          >
-            <div className="needs-panel-title">
-              <Package size={15} className="needs-title-icon" />
-              <span>Posko Paling Membutuhkan</span>
-              <span className="needs-count-pill">{poskoMembutuhkan.length}</span>
-            </div>
+          {isNeedsCollapsed ? (
             <button
               type="button"
-              className="btn-toggle-needs-panel"
+              className="map-needs-pill-trigger"
               onClick={(e) => {
                 e.stopPropagation()
-                setIsNeedsCollapsed(!isNeedsCollapsed)
+                setIsNeedsCollapsed(false)
               }}
-              title={isNeedsCollapsed ? 'Buka panel posko membutuhkan' : 'Ciutkan panel'}
-              aria-label={isNeedsCollapsed ? 'Buka panel' : 'Ciutkan panel'}
+              title="Buka daftar posko yang butuh logistik mendesak"
             >
-              {isNeedsCollapsed ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              <Package size={15} className="needs-title-icon" />
+              <span>Posko Kritis ({poskoMembutuhkan.length})</span>
+              <ChevronDown size={14} className="needs-arrow-icon" />
             </button>
-          </div>
+          ) : (
+            <div className="needs-expanded-wrap">
+              <div className="needs-panel-header">
+                <div className="needs-panel-title">
+                  <Package size={15} className="needs-title-icon" />
+                  <span>Posko Paling Membutuhkan</span>
+                  <span className="needs-count-pill">{poskoMembutuhkan.length}</span>
+                </div>
+                <div className="needs-header-actions">
+                  <button
+                    type="button"
+                    className="btn-toggle-needs-panel"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setIsNeedsCollapsed(true)
+                    }}
+                    title="Ciutkan panel"
+                    aria-label="Ciutkan panel"
+                  >
+                    <ChevronUp size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-dismiss-needs-panel"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setIsNeedsDismissed(true)
+                    }}
+                    title="Tutup & sembunyikan agar tidak menutupi peta"
+                    aria-label="Tutup panel"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              </div>
 
-          {!isNeedsCollapsed && (
-            <div className="needs-panel-content">
+              <div className="needs-panel-content">
               {poskoMembutuhkan.map((p) => {
                 const ratio = p.kapasitas ? Math.round((Number(p.terisi || 0) / Number(p.kapasitas)) * 100) : 0
                 const remaining = Math.max(0, Number(p.kapasitas || 0) - Number(p.terisi || 0))
@@ -737,7 +1132,33 @@ export default function DisasterMap() {
                 )
               })}
             </div>
-          )}
+          </div>
+        )}
+      </aside>
+      )}
+
+      {/* TOMBOL MUNCULKAN KEMBALI PANEL POSKO PALING MEMBUTUHKAN SAAT SUDAH DITUTUP */}
+      {poskoMembutuhkan.length > 0 && isNeedsDismissed && (
+        <aside
+          className="map-needs-panel collapsed dismissed-reopen"
+          aria-label="Tombol buka kembali panel posko paling membutuhkan"
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            className="map-needs-pill-trigger map-reopen-pill"
+            onClick={(e) => {
+              e.stopPropagation()
+              setIsNeedsDismissed(false)
+              setIsNeedsCollapsed(false)
+            }}
+            title="Klik untuk memunculkan kembali panel Posko Paling Membutuhkan"
+          >
+            <Package size={15} className="needs-title-icon text-amber" />
+            <span>Posko Kritis ({poskoMembutuhkan.length})</span>
+            <span className="reopen-badge">Buka</span>
+          </button>
         </aside>
       )}
     </div>

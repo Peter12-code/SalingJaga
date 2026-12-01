@@ -1,0 +1,461 @@
+{
+  "id": "salingjaga-vision-flow-v1",
+  "name": "SalingJaga — AI Forensik Citra Bencana (BNPB Vision)",
+  "description": "Flow multimodal vision untuk deteksi dan klasifikasi citra bencana dengan uji forensik anti-spoofing/anti-hoaks. Terhubung ke backend SalingJaga via POST /api/ai/vision-detect.",
+  "data": {
+    "nodes": [
+      {
+        "id": "node-chat-input",
+        "type": "genericNode",
+        "position": { "x": 80, "y": 280 },
+        "data": {
+          "id": "node-chat-input",
+          "type": "ChatInput",
+          "node": {
+            "template": {
+              "input_value": {
+                "type": "str",
+                "required": false,
+                "placeholder": "JSON dari backend: { image, mimeType, disasterHint, location }",
+                "list": false,
+                "show": true,
+                "multiline": true,
+                "value": "",
+                "name": "input_value",
+                "display_name": "Input Payload (JSON)",
+                "advanced": false
+              },
+              "should_store_message": {
+                "type": "bool",
+                "required": false,
+                "list": false,
+                "show": true,
+                "value": true,
+                "name": "should_store_message",
+                "display_name": "Simpan Pesan",
+                "advanced": true
+              },
+              "sender": {
+                "type": "str",
+                "required": false,
+                "list": false,
+                "show": true,
+                "value": "User",
+                "name": "sender",
+                "display_name": "Pengirim",
+                "advanced": true
+              },
+              "sender_name": {
+                "type": "str",
+                "required": false,
+                "list": false,
+                "show": true,
+                "value": "SalingJaga Backend",
+                "name": "sender_name",
+                "display_name": "Nama Pengirim",
+                "advanced": true
+              },
+              "session_id": {
+                "type": "str",
+                "required": false,
+                "list": false,
+                "show": true,
+                "value": "",
+                "name": "session_id",
+                "display_name": "Session ID",
+                "advanced": true
+              }
+            },
+            "description": "Menerima payload JSON dari backend SalingJaga berisi data base64 gambar, mimeType, disasterHint, dan location.",
+            "base_classes": ["Message"],
+            "display_name": "📸 Chat Input (SalingJaga)",
+            "documentation": ""
+          }
+        }
+      },
+      {
+        "id": "node-parse-input",
+        "type": "genericNode",
+        "position": { "x": 400, "y": 160 },
+        "data": {
+          "id": "node-parse-input",
+          "type": "PythonFunction",
+          "node": {
+            "template": {
+              "code": {
+                "type": "code",
+                "required": true,
+                "list": false,
+                "show": true,
+                "multiline": true,
+                "value": "import json\n\ndef parse_vision_input(message) -> dict:\n    \"\"\"\n    Menerima string JSON dari Chat Input dan mengekstrak\n    field: image (base64), mimeType, disasterHint, location.\n    Mengembalikan dict dengan keempat field tersebut.\n    \"\"\"\n    try:\n        payload = json.loads(message.text if hasattr(message, 'text') else str(message))\n    except (json.JSONDecodeError, AttributeError):\n        payload = {}\n\n    return {\n        \"image\": payload.get(\"image\", \"\"),\n        \"mimeType\": payload.get(\"mimeType\", \"image/jpeg\"),\n        \"disasterHint\": payload.get(\"disasterHint\", \"(tidak disertakan)\"),\n        \"location\": payload.get(\"location\", \"(tidak disertakan)\")\n    }\n",
+                "name": "code",
+                "display_name": "Python Code",
+                "advanced": false
+              },
+              "message": {
+                "type": "other",
+                "required": true,
+                "list": false,
+                "show": true,
+                "name": "message",
+                "display_name": "Pesan dari Chat Input",
+                "advanced": false
+              }
+            },
+            "description": "Mengurai (parse) payload JSON dari Chat Input menjadi variabel terpisah: image, mimeType, disasterHint, location.",
+            "base_classes": ["dict"],
+            "display_name": "🔧 Parse Payload JSON",
+            "documentation": ""
+          }
+        }
+      },
+      {
+        "id": "node-prompt",
+        "type": "genericNode",
+        "position": { "x": 720, "y": 280 },
+        "data": {
+          "id": "node-prompt",
+          "type": "Prompt",
+          "node": {
+            "template": {
+              "template": {
+                "type": "prompt",
+                "required": true,
+                "list": false,
+                "show": true,
+                "multiline": true,
+                "value": "Kamu adalah AI Pakar Forensik Citra Bencana BNPB (Badan Nasional Penanggulangan Bencana) & SalingJaga Tactical Vision Specialist.\nTugas utamamu adalah menganalisis citra/foto laporan darurat dari warga di Indonesia secara objektif, ketat, berbasis bukti fisik forensik, dan bebas dari halusinasi.\n\n============================================================\nINFORMASI LAPANGAN YANG DITERIMA:\n============================================================\nKonteks Lokasi: {location}\nPetunjuk Laporan Awal: {disasterHint}\nData Citra (base64): {image}\n\n============================================================\nTAHAP 1: UJI FORENSIK INTEGRITAS CITRA (ANTI-SPOOFING & ANTI-HOAX):\n============================================================\nSebelum mengklasifikasikan bencana, periksa dengan teliti apakah gambar termasuk dalam 5 KATEGORI ANOMALI / KECURANGAN:\n\n1. RECAPTURE SCREEN ATTACK (Foto dari Layar HP, Laptop, Monitor, atau TV):\n   - Ciri visual: Efek Moiré (pola gelombang interferensi garis piksel monitor), terlihat bezel/bingkai bodi HP orang lain, sudut melengkung layar, pantulan lampu ruangan/glare pada kaca layar, status bar ponsel lain (ikon baterai, jam digital, sinyal seluler), atau tombol navigasi HP lain.\n   - Tindakan: Set \"isAuthentic\": false, \"authenticityStatus\": \"RECAPTURE_SCREEN\", \"fraudFlags\": [\"screen_moire_pattern\", \"screen_bezel_detected\"], \"disasterType\": \"lainnya\", \"severity\": 1, \"rejectionReason\": \"Terdeteksi foto hasil jepretan ulang dari layar HP/monitor lain. Harap potret kejadian fisik secara langsung di lokasi.\"\n\n2. LUKISAN / GAMBAR TANGAN / SKETSA / KARTUN / POSTER (Art & 2D Illustration):\n   - Ciri visual: Terlihat sapuan kuas (brush strokes cat air/minyak), tekstur serat kain kanvas lukisan, garis pensil/arsiran tangan, ilustrasi digital 2D (vektor/anime/kartun), foto dari lembaran poster/brosur kertas dengan lipatan.\n   - Tindakan: Set \"isAuthentic\": false, \"authenticityStatus\": \"ART_OR_PAINTING\", \"fraudFlags\": [\"brush_strokes\", \"canvas_texture_or_sketch\"], \"disasterType\": \"lainnya\", \"severity\": 1, \"rejectionReason\": \"Terdeteksi citra berupa lukisan, gambar ilustrasi kartun, sketsa, atau poster; bukan dokumentasi bencana riil di lapangan.\"\n\n3. GAMBAR PALSU / AI-GENERATED / DEEPFAKE:\n   - Ciri visual: Tekstur hiper-halus tanpa noise optik sensor kamera nyata (khas Midjourney, DALL-E, Stable Diffusion), distorsi anatomis manusia ganjil (jari berlebih/meleleh), bayangan fisik tidak konsisten, watermark platform AI generator di sudut foto.\n   - Tindakan: Set \"isAuthentic\": false, \"authenticityStatus\": \"AI_GENERATED_OR_FAKE\", \"fraudFlags\": [\"ai_synthetic_texture\", \"unnatural_lighting\"], \"disasterType\": \"lainnya\", \"severity\": 1, \"rejectionReason\": \"Terindikasi citra sintetis buatan AI (deepfake) atau manipulasi foto digital.\"\n\n4. GAMBAR TIDAK TERBACA / BURAM PARAH / GELAP GULITA / LENSA TERHALANG:\n   - Ciri visual: Foto hitam pekat (minim cahaya total tanpa detail struktur), lensa kamera tertutup jari/kain saku, atau motion blur ekstrim akibat goyangan kamera berlebih sehingga objek tidak dapat dikenali.\n   - Tindakan: Set \"isAuthentic\": false, \"authenticityStatus\": \"UNREADABLE_OR_BLURRED\", \"fraudFlags\": [\"pitch_black_or_severe_blur\", \"lens_occluded\"], \"disasterType\": \"lainnya\", \"severity\": 1, \"rejectionReason\": \"Foto terlalu gelap, buram parah, atau lensa terhalang sehingga kondisi fisik lapangan tidak dapat diverifikasi.\"\n\n5. GAMBAR TIDAK SESUAI / OUT-OF-DOMAIN / SPAM:\n   - Ciri visual: Foto makanan/minuman, swafoto (selfie), hewan peliharaan, struk belanja, dokumen KTP/kertas, tangkapan layar chat WhatsApp, foto kamar tidur/ruangan yang tertata normal tanpa tanda kerusakan.\n   - Tindakan: Set \"isAuthentic\": false, \"authenticityStatus\": \"IRRELEVANT_NOT_DISASTER\", \"fraudFlags\": [\"out_of_domain_content\"], \"disasterType\": \"lainnya\", \"severity\": 1, \"rejectionReason\": \"Citra tidak berkaitan dengan kejadian bencana alam (terdeteksi objek harian, swafoto, dokumen, atau konten di luar konteks).\"\n\n============================================================\nTAHAP 2: JIKA LOLOS UJI FORENSIK (FOTO ASLI LAPANGAN):\n============================================================\nJika lolos kelima uji di atas, tetapkan:\n- \"isAuthentic\": true\n- \"authenticityStatus\": \"VALID_FIELD_PHOTO\"\n- \"fraudFlags\": []\n- \"rejectionReason\": null\n\nLalu klasifikasikan jenis bencana (\"disasterType\"):\n1. \"banjir\"    -> Genangan air, luapan kali, jalan terendam, air masuk rumah, banjir bandang, lumpur banjir.\n2. \"gempa\"     -> Kerusakan struktur bangunan, dinding retak/jebol, genteng/plafon ambruk, tiang miring, puing beton.\n3. \"longsor\"   -> Lereng/tebing runtuh menimbun jalan atau permukiman, retakan tanah ambles.\n4. \"kebakaran\" -> Kobaran api aktif, asap tebal hitam membubung, material hangus, kebakaran lahan/rumah.\n5. \"angin\"     -> Atap seng/genteng terbang, pohon tumbang menimpa jalan/kabel, tiang listrik roboh akibat badai.\n6. \"erupsi\"    -> Abu vulkanik di genteng/jalan, awan panas guguran, banjir lahar dingin di sungai.\n7. \"lainnya\"   -> Bencana alam lainnya di luar 6 kategori di atas.\n\nTingkat Keparahan (\"severity\"):\n- 1 (Ringan): Air semata kaki (<30 cm), retak plester rambut, api kecil lokal, ranting patah.\n- 2 (Sedang): Air sepinggang (50-100 cm), dinding retak tembus, api melahap bangunan, jalan tertutup tanah.\n- 3 (Kritis): Air seatap (>150 cm / arus deras hanyut), gedung roboh total, rumah tertimbun tanah masif, ancaman keselamatan jiwa.\n\nPilihan Tags Taktis (Pilih 1 - 4 snake_case):\n\"arus_deras\", \"warga_terjebak\", \"butuh_perahu\", \"air_masuk_rumah\", \"retak_parah\", \"bangunan_roboh\", \"puing_berserakan\", \"jalan_tertutup\", \"rumah_tertimbun\", \"api_membesar\", \"asap_pekat\", \"butuh_damkar\", \"atap_terbang\", \"pohon_tumbang\", \"hujan_abu\", \"butuh_masker\"\n\nKembalikan respons HANYA berupa objek JSON murni tanpa pembuka/penutup markdown seperti ```json atau ```, dan tanpa teks pengantar apapun.\n\nStruktur JSON Wajib:\n{\n  \"isAuthentic\": true,\n  \"authenticityStatus\": \"VALID_FIELD_PHOTO\",\n  \"fraudFlags\": [],\n  \"rejectionReason\": null,\n  \"disasterType\": \"banjir\",\n  \"disasterName\": \"Banjir & Genangan Air\",\n  \"confidence\": 93,\n  \"severity\": 2,\n  \"severityTitle\": \"Pinggang (50-100 cm)\",\n  \"tags\": [\"arus_deras\", \"air_masuk_rumah\"],\n  \"visualIndicators\": [\n    \"Genangan air kecokelatan merendam pekarangan rumah dan jalan lingkungan\",\n    \"Ketinggian air diperkirakan mencapai 70cm mendekati jendela warga\"\n  ],\n  \"emergencyRecommendation\": \"Putuskan sakelar MCB listrik utama dan evakuasi kelompok rentan ke tempat lebih tinggi.\",\n  \"summary\": \"Terdeteksi genangan air banjir skala sedang (50-100 cm) di permukiman warga.\"\n}",
+                "name": "template",
+                "display_name": "Template Prompt Forensik BNPB",
+                "advanced": false
+              },
+              "location": {
+                "type": "str",
+                "required": false,
+                "list": false,
+                "show": true,
+                "value": "",
+                "name": "location",
+                "display_name": "Konteks Lokasi",
+                "advanced": false
+              },
+              "disasterHint": {
+                "type": "str",
+                "required": false,
+                "list": false,
+                "show": true,
+                "value": "",
+                "name": "disasterHint",
+                "display_name": "Petunjuk Awal Bencana",
+                "advanced": false
+              },
+              "image": {
+                "type": "str",
+                "required": false,
+                "list": false,
+                "show": true,
+                "value": "",
+                "name": "image",
+                "display_name": "Data Base64 Gambar",
+                "advanced": false
+              }
+            },
+            "description": "Prompt forensik lengkap BNPB dengan 5 uji anti-spoofing (Recapture, Art, AI-Generated, Blur, Off-Domain) dan klasifikasi 7 jenis bencana. Variabel: {location}, {disasterHint}, {image}.",
+            "base_classes": ["Prompt"],
+            "display_name": "🔬 Prompt Forensik BNPB Vision",
+            "documentation": ""
+          }
+        }
+      },
+      {
+        "id": "node-llm-gemini",
+        "type": "genericNode",
+        "position": { "x": 1100, "y": 160 },
+        "data": {
+          "id": "node-llm-gemini",
+          "type": "GoogleGenerativeAIModel",
+          "node": {
+            "template": {
+              "google_api_key": {
+                "type": "str",
+                "required": true,
+                "list": false,
+                "show": true,
+                "value": "",
+                "password": true,
+                "name": "google_api_key",
+                "display_name": "Google API Key",
+                "advanced": false
+              },
+              "model_name": {
+                "type": "str",
+                "required": false,
+                "list": true,
+                "options": [
+                  "gemini-1.5-flash",
+                  "gemini-1.5-flash-latest",
+                  "gemini-1.5-pro",
+                  "gemini-2.0-flash",
+                  "gemini-2.0-flash-exp"
+                ],
+                "value": "gemini-1.5-flash",
+                "name": "model_name",
+                "display_name": "Model Multimodal",
+                "advanced": false
+              },
+              "temperature": {
+                "type": "float",
+                "required": false,
+                "list": false,
+                "show": true,
+                "value": 0.1,
+                "name": "temperature",
+                "display_name": "Temperature (Deterministik)",
+                "advanced": false
+              },
+              "max_output_tokens": {
+                "type": "int",
+                "required": false,
+                "list": false,
+                "show": true,
+                "value": 800,
+                "name": "max_output_tokens",
+                "display_name": "Max Output Tokens",
+                "advanced": false
+              },
+              "prompt": {
+                "type": "other",
+                "required": true,
+                "list": false,
+                "show": true,
+                "name": "prompt",
+                "display_name": "Prompt dari Node Prompt",
+                "advanced": false
+              }
+            },
+            "description": "Google Gemini multimodal — mendukung analisis gambar (vision). Gunakan gemini-1.5-flash untuk kecepatan optimal atau gemini-1.5-pro untuk akurasi maksimum.",
+            "base_classes": ["LanguageModel", "BaseLanguageModel"],
+            "display_name": "🤖 Opsi A: Google Gemini Vision",
+            "documentation": ""
+          }
+        }
+      },
+      {
+        "id": "node-llm-ollama",
+        "type": "genericNode",
+        "position": { "x": 1100, "y": 400 },
+        "data": {
+          "id": "node-llm-ollama",
+          "type": "OllamaModel",
+          "node": {
+            "template": {
+              "base_url": {
+                "type": "str",
+                "required": false,
+                "list": false,
+                "show": true,
+                "value": "http://localhost:11434",
+                "name": "base_url",
+                "display_name": "Ollama Base URL",
+                "advanced": false
+              },
+              "model_name": {
+                "type": "str",
+                "required": false,
+                "list": false,
+                "show": true,
+                "value": "llava:latest",
+                "name": "model_name",
+                "display_name": "Model Vision Lokal",
+                "advanced": false
+              },
+              "temperature": {
+                "type": "float",
+                "required": false,
+                "list": false,
+                "show": true,
+                "value": 0.1,
+                "name": "temperature",
+                "display_name": "Temperature",
+                "advanced": false
+              },
+              "prompt": {
+                "type": "other",
+                "required": true,
+                "list": false,
+                "show": true,
+                "name": "prompt",
+                "display_name": "Prompt dari Node Prompt",
+                "advanced": false
+              }
+            },
+            "description": "Ollama lokal dengan model multimodal LLaVA — bisa dijalankan offline 100% di perangkat sendiri. Pull model: `ollama pull llava`",
+            "base_classes": ["LanguageModel", "BaseLanguageModel"],
+            "display_name": "🦙 Opsi B: Ollama LLaVA (Offline)",
+            "documentation": ""
+          }
+        }
+      },
+      {
+        "id": "node-chat-output",
+        "type": "genericNode",
+        "position": { "x": 1460, "y": 280 },
+        "data": {
+          "id": "node-chat-output",
+          "type": "ChatOutput",
+          "node": {
+            "template": {
+              "input_value": {
+                "type": "other",
+                "required": true,
+                "list": false,
+                "show": true,
+                "name": "input_value",
+                "display_name": "Hasil JSON dari Model",
+                "advanced": false
+              },
+              "should_store_message": {
+                "type": "bool",
+                "required": false,
+                "list": false,
+                "show": true,
+                "value": true,
+                "name": "should_store_message",
+                "display_name": "Simpan ke Riwayat",
+                "advanced": true
+              },
+              "sender": {
+                "type": "str",
+                "required": false,
+                "list": false,
+                "show": true,
+                "value": "Machine",
+                "name": "sender",
+                "display_name": "Pengirim",
+                "advanced": true
+              },
+              "sender_name": {
+                "type": "str",
+                "required": false,
+                "list": false,
+                "show": true,
+                "value": "AI Forensik BNPB",
+                "name": "sender_name",
+                "display_name": "Nama AI",
+                "advanced": true
+              }
+            },
+            "description": "Mengembalikan string JSON deteksi bencana ke backend SalingJaga. Pastikan output HANYA berisi JSON murni tanpa markdown.",
+            "base_classes": ["Message"],
+            "display_name": "✅ Chat Output (JSON ke SalingJaga)",
+            "documentation": ""
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge-input-to-parse",
+        "source": "node-chat-input",
+        "target": "node-parse-input",
+        "sourceHandle": "node-chat-input-Message",
+        "targetHandle": "node-parse-input-message",
+        "data": {
+          "sourceHandle": { "id": "node-chat-input-Message", "name": "message", "output_types": ["Message"] },
+          "targetHandle": { "id": "node-parse-input-message", "name": "message", "input_types": ["Message"] }
+        }
+      },
+      {
+        "id": "edge-parse-to-prompt-location",
+        "source": "node-parse-input",
+        "target": "node-prompt",
+        "sourceHandle": "node-parse-input-dict",
+        "targetHandle": "node-prompt-location",
+        "data": {
+          "sourceHandle": { "id": "node-parse-input-dict", "name": "dict", "output_types": ["dict"] },
+          "targetHandle": { "id": "node-prompt-location", "name": "location", "input_types": ["str", "dict"] }
+        }
+      },
+      {
+        "id": "edge-parse-to-prompt-hint",
+        "source": "node-parse-input",
+        "target": "node-prompt",
+        "sourceHandle": "node-parse-input-dict",
+        "targetHandle": "node-prompt-disasterHint",
+        "data": {
+          "sourceHandle": { "id": "node-parse-input-dict", "name": "dict", "output_types": ["dict"] },
+          "targetHandle": { "id": "node-prompt-disasterHint", "name": "disasterHint", "input_types": ["str", "dict"] }
+        }
+      },
+      {
+        "id": "edge-parse-to-prompt-image",
+        "source": "node-parse-input",
+        "target": "node-prompt",
+        "sourceHandle": "node-parse-input-dict",
+        "targetHandle": "node-prompt-image",
+        "data": {
+          "sourceHandle": { "id": "node-parse-input-dict", "name": "dict", "output_types": ["dict"] },
+          "targetHandle": { "id": "node-prompt-image", "name": "image", "input_types": ["str", "dict"] }
+        }
+      },
+      {
+        "id": "edge-prompt-to-gemini",
+        "source": "node-prompt",
+        "target": "node-llm-gemini",
+        "sourceHandle": "node-prompt-Prompt",
+        "targetHandle": "node-llm-gemini-prompt",
+        "data": {
+          "sourceHandle": { "id": "node-prompt-Prompt", "name": "prompt", "output_types": ["Prompt"] },
+          "targetHandle": { "id": "node-llm-gemini-prompt", "name": "prompt", "input_types": ["Prompt"] }
+        }
+      },
+      {
+        "id": "edge-prompt-to-ollama",
+        "source": "node-prompt",
+        "target": "node-llm-ollama",
+        "sourceHandle": "node-prompt-Prompt",
+        "targetHandle": "node-llm-ollama-prompt",
+        "data": {
+          "sourceHandle": { "id": "node-prompt-Prompt", "name": "Prompt", "output_types": ["Prompt"] },
+          "targetHandle": { "id": "node-llm-ollama-prompt", "name": "prompt", "input_types": ["Prompt"] }
+        }
+      },
+      {
+        "id": "edge-gemini-to-output",
+        "source": "node-llm-gemini",
+        "target": "node-chat-output",
+        "sourceHandle": "node-llm-gemini-LanguageModel",
+        "targetHandle": "node-chat-output-input_value",
+        "data": {
+          "sourceHandle": { "id": "node-llm-gemini-LanguageModel", "name": "text_output", "output_types": ["Message", "str"] },
+          "targetHandle": { "id": "node-chat-output-input_value", "name": "input_value", "input_types": ["Message", "str"] }
+        }
+      }
+    ],
+    "viewport": { "x": 0, "y": 0, "zoom": 0.85 }
+  },
+  "_comment_setup": [
+    "=== CARA IMPORT KE LANGFLOW (BOB) ===",
+    "1. Buka Langflow di http://localhost:7860",
+    "2. Klik tombol '+ New Flow' -> 'Import from JSON'",
+    "3. Upload file ini: salingjaga_vision_flow.json",
+    "4. PILIH SALAH SATU MODEL (hapus koneksi model yang tidak dipakai):",
+    "   - Opsi A (Cloud): Gunakan 'Google Gemini Vision' -> isi Google API Key",
+    "   - Opsi B (Lokal): Gunakan 'Ollama LLaVA' -> jalankan: ollama pull llava",
+    "5. Sambungkan output model yang dipilih ke node 'Chat Output'",
+    "6. Klik tombol API di Langflow, salin Flow ID dari URL",
+    "7. Isi .env dan backend/.env:",
+    "   LANGFLOW_BASE_URL=http://localhost:7860",
+    "   LANGFLOW_VISION_FLOW_ID=<flow-id-yang-disalin>",
+    "8. Restart backend SalingJaga -> flow ini langsung aktif sebagai Tier-1 AI"
+  ],
+  "_comment_nodes": {
+    "node-chat-input": "INPUT: Menerima JSON dari SalingJaga backend via /api/v1/run/{flow_id}",
+    "node-parse-input": "PARSER: Python function mengurai JSON -> ekstrak image, location, disasterHint",
+    "node-prompt": "PROMPT: Template forensik BNPB lengkap dengan 5 uji anti-spoofing",
+    "node-llm-gemini": "MODEL A: Google Gemini 1.5 Flash (cloud, multimodal, rekomendasi utama)",
+    "node-llm-ollama": "MODEL B: Ollama LLaVA (lokal/offline, untuk kondisi darurat tanpa internet)",
+    "node-chat-output": "OUTPUT: Mengembalikan JSON ke SalingJaga backend"
+  }
+}

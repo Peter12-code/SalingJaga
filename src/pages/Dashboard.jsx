@@ -54,24 +54,48 @@ import CloseReportModal from '../components/CloseReportModal'
 import SitRepModal from '../components/SitRepModal'
 import LocalContactsModal from '../components/LocalContactsModal'
 import StatusWilayahModal from '../components/StatusWilayahModal'
+import RequestBNPBSupportModal from '../components/RequestBNPBSupportModal'
+import { EmergencyCamera, SOSFloatingTrigger } from '../components/camera'
 import './Dashboard.css'
 
-function Toast({ notification }) {
+function Toast({ notification, onClose }) {
   if (!notification) return null
   return (
     <div className={`toast ${notification.type}`} role="alert" aria-live="polite">
-      {notification.type === 'success' ? (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-          <polyline points="20 6 9 17 4 12" />
-        </svg>
-      ) : (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-          <circle cx="12" cy="12" r="10" />
-          <line x1="15" y1="9" x2="9" y2="15" />
-          <line x1="9" y1="9" x2="15" y2="15" />
-        </svg>
+      <div className="toast-content">
+        {notification.type === 'success' ? (
+          <svg className="toast-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        ) : notification.type === 'warning' ? (
+          <svg className="toast-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+        ) : (
+          <svg className="toast-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="15" y1="9" x2="9" y2="15" />
+            <line x1="9" y1="9" x2="15" y2="15" />
+          </svg>
+        )}
+        <span className="toast-text">{notification.msg}</span>
+      </div>
+      {onClose && (
+        <button
+          type="button"
+          className="toast-close-btn"
+          onClick={onClose}
+          aria-label="Tutup notifikasi"
+          title="Tutup"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
       )}
-      <span>{notification.msg}</span>
     </div>
   )
 }
@@ -82,7 +106,12 @@ export default function Dashboard({ viewRole }) {
     setUserRole,
     activeTab,
     showForm,
+    setShowForm,
+    isEmergencyCameraOpen,
+    setIsEmergencyCameraOpen,
+    tambahLaporan,
     notification,
+    setNotification,
     selectedLaporan,
     setActiveTab,
     dispatchModalOpen,
@@ -103,6 +132,7 @@ export default function Dashboard({ viewRole }) {
     activeIncident,
     aktivitasBPBD = [],
     ewsHistory = [],
+    refreshDataLapangan,
     setReportFilter,
     showNotif,
     isSitRepOpen,
@@ -111,6 +141,13 @@ export default function Dashboard({ viewRole }) {
     setIsContactsOpen,
     kontakPentingList = [],
   } = useApp()
+
+  const formatWilayah = (w) => {
+    if (!w) return 'Kota Tangerang'
+    if (/^(kabupaten|kota|provinsi)\s+/i.test(w)) return w
+    return `Kota ${w}`
+  }
+  const displayWilayah = formatWilayah(bpbdWilayah)
 
   const today = new Date().toLocaleDateString('id-ID', {
     weekday: 'long',
@@ -128,6 +165,7 @@ export default function Dashboard({ viewRole }) {
   const [isActivityOpen, setIsActivityOpen] = useState(false)
   const [isPoskoCoordOpen, setIsPoskoCoordOpen] = useState(false)
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false)
+  const [isBnpbSupportOpen, setIsBnpbSupportOpen] = useState(false)
   const [isWorkspaceMenuOpen, setIsWorkspaceMenuOpen] = useState(false)
 
   // Real-time WIB digital clock
@@ -147,18 +185,31 @@ export default function Dashboard({ viewRole }) {
     return () => clearInterval(timer)
   }, [lastUpdatedTime])
 
-  const handleManualSync = () => {
+  const handleManualSync = async () => {
     setIsSyncing(true)
-    setTimeout(() => {
-      const now = new Date()
-      setLastUpdatedTime(
-        now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'
-      )
-      setIsSyncing(false)
-      if (showNotif) {
-        showNotif('Sinkronisasi data lapangan dan satelit berhasil diperbarui.', 'success')
+    const now = new Date()
+    const timeFormatted = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'
+
+    try {
+      if (refreshDataLapangan) {
+        const result = await refreshDataLapangan()
+        setLastUpdatedTime(timeFormatted)
+        setIsSyncing(false)
+        if (showNotif) {
+          if (result && result.success) {
+            showNotif(`Sinkronisasi berhasil: Data lapangan tersambung ke server (${timeFormatted}).`, 'success')
+          } else {
+            showNotif(`Pusdalops Offline: Menggunakan cache lokal lapangan (${timeFormatted}).`, 'info')
+          }
+        }
+      } else {
+        setLastUpdatedTime(timeFormatted)
+        setIsSyncing(false)
       }
-    }, 450)
+    } catch {
+      setLastUpdatedTime(timeFormatted)
+      setIsSyncing(false)
+    }
   }
 
   useEffect(() => {
@@ -255,7 +306,7 @@ export default function Dashboard({ viewRole }) {
                   <div className="admin-eyebrow-pill">
                     <span className="live-ping-beacon" />
                     <span className="eyebrow-label">
-                      SITUATION ROOM · PUSDALOPS BPBD KOTA {bpbdWilayah.toUpperCase()}
+                      SITUATION ROOM · PUSDALOPS BPBD {displayWilayah.toUpperCase()}
                     </span>
                     <span className="eyebrow-divider">|</span>
                     <span className="eyebrow-clock">
@@ -264,17 +315,17 @@ export default function Dashboard({ viewRole }) {
                   </div>
 
                   <h1 className="admin-title-heading">
-                    Pusat Komando <span className="title-gradient-word">BPBD Kota {bpbdWilayah}</span>
+                    Pusat Komando <span className="title-gradient-word">BPBD {displayWilayah}</span>
                   </h1>
 
                   <p className="admin-title-subtitle">
-                    Kendalikan penanganan bencana, percepat evakuasi warga terdampak, kerahkan armada relawan lapangan, dan pimpin distribusi logistik di seluruh wilayah Kota {bpbdWilayah}.
+                    Kendalikan penanganan bencana, percepat evakuasi warga terdampak, kerahkan armada relawan lapangan, dan pimpin distribusi logistik di seluruh wilayah {displayWilayah}.
                   </p>
 
                   <div className="admin-meta-chips-row">
                     {/* Cakupan wilayah aktif di hero */}
                     <span className="meta-chip chip-coverage">
-                      <MapPin size={13} /> Wilayah layanan: Kota {bpbdWilayah}
+                      <MapPin size={13} /> Wilayah layanan: {displayWilayah}
                     </span>
 
                     {/* Status operasional wilayah interaktif (membuka dialog konfirmasi) */}
@@ -297,9 +348,24 @@ export default function Dashboard({ viewRole }) {
                   </div>
                 </div>
 
-                {/* ACTION TOOLS DI SISI KANAN BANNER (TIGA AKSI DARURAT HARIAN OPERASIONAL) */}
+                {/* ACTION TOOLS DI SISI KANAN BANNER */}
                 <div className="admin-title-actions">
+                  <div className="admin-action-deck-header">
+                    <span className="action-deck-title">Aksi Tanggap Darurat</span>
+                    <span className="action-deck-status">Siaga 24 Jam</span>
+                  </div>
                   <div className="admin-hero-btn-row">
+                    {/* 0. INPUT LAPORAN BENCANA RESMI BPBD */}
+                    <button
+                      type="button"
+                      className="btn-admin-action btn-action-report-disaster"
+                      onClick={() => setShowForm(true)}
+                      title="Laporkan / deklarasikan kejadian bencana resmi oleh BPBD di wilayah ini"
+                    >
+                      <Plus size={16} />
+                      <span>Laporkan Bencana</span>
+                    </button>
+
                     {/* 1. SIARKAN EWS & RIWAYAT SIARAN */}
                     <button
                       type="button"
@@ -314,7 +380,7 @@ export default function Dashboard({ viewRole }) {
                       <span>Siarkan EWS</span>
                     </button>
 
-                    {/* 2. LIHAT INSIDEN MENDESAK (Pengganti Kerahkan Tim ambigu) */}
+                    {/* 2. LIHAT INSIDEN MENDESAK */}
                     <button
                       type="button"
                       className="btn-admin-action btn-action-urgent-incidents"
@@ -328,18 +394,18 @@ export default function Dashboard({ viewRole }) {
                       title="Buka dan tangani daftar musibah dengan tingkat prioritas kritis/mendesak"
                     >
                       <AlertTriangle size={16} />
-                      <span>Lihat Insiden Mendesak</span>
+                      <span>Insiden Mendesak</span>
                     </button>
 
-                    {/* 3. UPDATE STATUS SIAGA (Dialog konfirmasi resmi) */}
+                    {/* 3. UPDATE STATUS SIAGA */}
                     <button
                       type="button"
                       className="btn-admin-action btn-action-status-siaga"
                       onClick={() => setIsStatusModalOpen(true)}
-                      title="Perbarui status operasional kesiapsiagaan wilayah Kota Tangerang"
+                      title={`Perbarui status operasional kesiapsiagaan wilayah ${displayWilayah}`}
                     >
                       <Activity size={16} />
-                      <span>Update Status Siaga</span>
+                      <span>Update Siaga</span>
                     </button>
                   </div>
                 </div>
@@ -406,6 +472,22 @@ export default function Dashboard({ viewRole }) {
                   <PhoneCall size={15} />
                   <span>Kontak Penting Lokal</span>
                   <span className="tool-counter-chip emerald">{(kontakPentingList || []).length}</span>
+                </button>
+
+                {/* MINTA DUKUNGAN BNPB PUSAT */}
+                <button
+                  type="button"
+                  className="btn-tool-secondary btn-tool-bnpb-support"
+                  onClick={() => setIsBnpbSupportOpen(true)}
+                  title="Ajukan permohonan logistik, helikopter, atau peralatan darurat ke BNPB Pusat"
+                  style={{
+                    borderColor: 'rgba(2, 132, 199, 0.45)',
+                    color: '#0284c7',
+                    fontWeight: 700,
+                  }}
+                >
+                  <Building2 size={15} />
+                  <span>Minta Bantuan BNPB Pusat</span>
                 </button>
               </div>
 
@@ -499,18 +581,18 @@ export default function Dashboard({ viewRole }) {
                   </div>
                 </button>
 
-                {/* 2. Menunggu Validasi Komunitas / Anti-Hoaks */}
+                {/* 2. Menunggu Peninjauan Pusdalops */}
                 <button
                   type="button"
                   className="inflow-stat-card card-pending-validation"
                   onClick={() => setActiveTab('karantina')}
-                  title="Klik untuk membuka verifikasi anti-hoaks warga"
+                  title="Klik untuk membuka peninjauan laporan darurat"
                 >
                   <div className="inflow-card-top">
                     <div className="inflow-icon-circle amber">
                       <ShieldAlert size={18} />
                     </div>
-                    <span className="inflow-tag-pill tag-amber">Perlu Konfirmasi</span>
+                    <span className="inflow-tag-pill tag-amber">Perlu Peninjauan</span>
                   </div>
                   <div className="inflow-card-body">
                     <div className="inflow-number-row">
@@ -518,12 +600,12 @@ export default function Dashboard({ viewRole }) {
                       <span className="inflow-unit">Laporan</span>
                     </div>
                     <div className="inflow-label-text">
-                      <strong>Menunggu Validasi</strong>
-                      <span>Verifikasi saksi komunitas & screening</span>
+                      <strong>Menunggu Peninjauan</strong>
+                      <span>Screening teknis & verifikasi Pusdalops</span>
                     </div>
                   </div>
                   <div className="inflow-card-footer">
-                    <span>Buka Panel Validasi <ArrowRight size={12} /></span>
+                    <span>Buka Panel Peninjauan <ArrowRight size={12} /></span>
                   </div>
                 </button>
 
@@ -644,7 +726,7 @@ export default function Dashboard({ viewRole }) {
                         </h3>
                         <p className="spotlight-desc">{selectedLaporan.kondisi}</p>
                         <div className="spotlight-needs">
-                          <strong>Kebutuhan Mendesak:</strong> {selectedLaporan.kebutuhan}
+                          <strong>Estimasi Kaji Cepat Kebutuhan:</strong> {selectedLaporan.kebutuhan}
                         </div>
                       </div>
                       <div className="spotlight-actions">
@@ -688,6 +770,75 @@ export default function Dashboard({ viewRole }) {
 
       {/* MODALS */}
       {showForm && <DisasterReportForm />}
+      <EmergencyCamera
+        isOpen={isEmergencyCameraOpen}
+        onClose={() => setIsEmergencyCameraOpen(false)}
+        onReportSubmitted={(report) => {
+          if (tambahLaporan) {
+            // Adaptive disaster assistance generator tailored for Pusdalops BPBD
+            const getNeedsByDisaster = (type, severity, tags = []) => {
+              if (type === 'kebakaran') {
+                return severity === 3
+                  ? 'Armada Mobil Pemadam (Damkar), Tabung Oksigen, Ambulans Luka Bakar'
+                  : 'Regu Damkar Terdekat, Pemadaman Segera'
+              }
+              if (type === 'gempa') {
+                return severity === 3
+                  ? 'Tim SAR K-9 Reruntuhan, Alat Hidrolik Ekstrikasi, Medis Trauma'
+                  : 'Pemeriksaan Struktur Bangunan, Tenda Pengungsi Darurat'
+              }
+              if (type === 'longsor') {
+                return severity === 3
+                  ? 'Ekskavator Berat, Regu Evakuasi SAR Tanah, Pembatas Jalur Bahaya'
+                  : 'Alat Berat Pembersih Material Tanah, Pembatas Zona Rawan'
+              }
+              if (type === 'angin') {
+                return severity === 3
+                  ? 'Perbaikan Tiang Listrik Darurat (PLN), Terpal & Seng, Derek Pohon'
+                  : 'Pembersihan Dahan Pohon Tumbang, Tenda Darurat'
+              }
+              if (type === 'erupsi') {
+                return severity === 3
+                  ? 'Truk Evakuasi Lapangan, Masker Partikulat N95, Dapur Umum'
+                  : 'Masker N95 Massal, Tempat Penampungan Pengungsi'
+              }
+              // Default banjir & genangan
+              return severity === 3
+                ? 'Perahu Karet SAR, Evakuasi Lansia & Anak, Selimut & Makanan Siap Saji'
+                : 'Pemberitahuan Posko, Pengawasan Debit Air, Pompa Mobile'
+            }
+
+            const rawNeeds = getNeedsByDisaster(report.disasterType, report.severity, report.tags)
+            const finalNeeds = report.needEvacuation
+              ? `[PRIORITAS EVAKUASI SEGERA] ${rawNeeds}`
+              : `Estimasi Kaji Cepat Lapangan: ${rawNeeds}`
+
+            tambahLaporan({
+              jenis: report.disasterName || 'Kedaruratan Bencana',
+              disasterType: report.disasterType || 'banjir',
+              lokasi: report.locationLabel || 'Kota Tangerang & Banten',
+              lat: report.lat || -6.2088,
+              lng: report.lng || 106.8456,
+              deskripsi: `[KAMERA DARURAT TAKTIS - ${(report.disasterName || 'BENCANA').toUpperCase()}]\nStatus Evakuasi: ${report.needEvacuation ? '⚠️ MENDESAK - Korban Terjebak Membutuhkan Evakuasi Segera' : 'Standar - Belum ada laporan terjebak'}\nKondisi: ${report.severityLabel}\nTag Lapangan: ${report.tags && report.tags.length ? report.tags.join(', ') : '-'}\nCatatan: ${report.notes || '-'}\nPresisi GNSS: ±${Math.round(report.accuracy || 10)}m`,
+              jumlahWarga: report.severity === 3 ? 15 : report.severity === 2 ? 6 : 2,
+              kebutuhan: finalNeeds,
+              foto: report.imageBase64,
+              tingkatKeparahan: report.severityLabel,
+              isTacticalCamera: true,
+            })
+          }
+          if (showNotif) {
+            showNotif(`Laporan Kamera Darurat [${report.disasterName || 'Bencana'}] berhasil disiarkan ke Pusdalops!`, 'success')
+          }
+        }}
+        onOpenFallbackForm={() => setShowForm(true)}
+      />
+
+      {/* Global SOS Floating Trigger FAB (Visible on Citizen Portal when camera is closed) */}
+      {userRole === 'warga' && !isEmergencyCameraOpen && (
+        <SOSFloatingTrigger onClick={() => setIsEmergencyCameraOpen(true)} />
+      )}
+
       {dispatchModalOpen && <VolunteerDispatchModal />}
       <LogisticsDonationModal />
       <AddPoskoModal isOpen={isAddPoskoOpen} onClose={() => setIsAddPoskoOpen(false)} />
@@ -708,8 +859,12 @@ export default function Dashboard({ viewRole }) {
         bpbdWilayah={bpbdWilayah}
         onSaveStatus={updateStatusWilayah}
       />
+      <RequestBNPBSupportModal
+        isOpen={isBnpbSupportOpen}
+        onClose={() => setIsBnpbSupportOpen(false)}
+      />
 
-      <Toast notification={notification} />
+      <Toast notification={notification} onClose={() => setNotification && setNotification(null)} />
     </div>
   )
 }

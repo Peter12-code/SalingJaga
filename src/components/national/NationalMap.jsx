@@ -87,12 +87,15 @@ export default function NationalMap() {
     if (mapInstanceRef.current) return
 
     // Titik pusat koordinat Indonesia Nusantara [-2.5, 118.0]
+    const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768
     const map = L.map(mapContainerRef.current, {
       center: [-2.5, 118.0],
-      zoom: 5,
+      zoom: isMobile ? 4 : 5,
       zoomControl: true,
       attributionControl: false,
-      minZoom: 4,
+      scrollWheelZoom: false,
+      touchZoom: true,
+      minZoom: 3.5,
       maxZoom: 14,
     })
 

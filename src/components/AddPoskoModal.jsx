@@ -9,6 +9,7 @@ export default function AddPoskoModal({ isOpen, onClose }) {
     kategori: 'posko',
     alamat: 'Jl. Daan Mogot, Kota Tangerang',
     kapasitas: 250,
+    terisi: 0,
     koordinator: 'Satgas BPBD Kota Tangerang',
     kontak: '0812-9988-7711',
     fasilitas: 'Dapur Umum Mandiri, Tenda Medis, Air Bersih, Toilet Portabel',
@@ -22,6 +23,18 @@ export default function AddPoskoModal({ isOpen, onClose }) {
   const handleSubmit = (e) => {
     e.preventDefault()
     const newId = `PSK-TGR-${Math.floor(Math.random() * 900) + 100}`
+    const cap = Math.max(1, Number(formData.kapasitas))
+    const filled = Math.max(0, Number(formData.terisi || 0))
+    const ratio = filled / cap
+    const statusPasokan =
+      ratio >= 0.95
+        ? 'Kapasitas Penuh (≥95%) - Perlu Relokasi'
+        : ratio >= 0.85
+        ? 'Hampir Penuh (≥85%)'
+        : filled === 0
+        ? 'Siap Tampung (Kapasitas Kosong)'
+        : 'Siap Tampung Tambahan'
+
     const newPosko = {
       id: newId,
       wilayah: 'Tangerang',
@@ -30,23 +43,23 @@ export default function AddPoskoModal({ isOpen, onClose }) {
       alamat: formData.alamat || 'Kota Tangerang',
       lat: Number(formData.lat),
       lng: Number(formData.lng),
-      kapasitas: Number(formData.kapasitas),
-      terisi: 0,
+      kapasitas: cap,
+      terisi: filled,
       fasilitas: formData.fasilitas.split(',').map(s => s.trim()),
       kebutuhanTerdesak: formData.kebutuhanTerdesak || 'Selimut & Matras, Obat-obatan dasar, Air Bersih',
       koordinator: formData.koordinator,
       kontak: formData.kontak,
-      statusPasokan: 'Siap Tampung (Kapasitas Kosong)',
+      statusPasokan,
     }
     
     setPoskoList(prev => [newPosko, ...prev])
     if (catatAktivitas) {
       catatAktivitas(
         'posko_ditambahkan',
-        `Mendaftarkan posko baru ${formData.nama} (Kapasitas ${formData.kapasitas} Jiwa) di ${newPosko.alamat}`
+        `Mendaftarkan posko baru ${formData.nama} (Daya Tampung ${cap} Jiwa, Terisi ${filled} Jiwa, Sisa ${Math.max(0, cap - filled)} Jiwa) di ${newPosko.alamat}`
       )
     }
-    showNotif(`Posko / Faskes ${formData.nama} berhasil ditambahkan ke Peta GIS!`)
+    showNotif(`Posko / Faskes ${formData.nama} berhasil didaftarkan (Kapasitas: ${cap} Jiwa)!`)
     onClose()
   }
 
@@ -74,8 +87,12 @@ export default function AddPoskoModal({ isOpen, onClose }) {
               </select>
             </div>
             <div className="premium-form-group">
-              <label>Daya Tampung (Orang)</label>
-              <input className="premium-input" required type="number" placeholder="Kapasitas max" value={formData.kapasitas} onChange={e => setFormData({...formData, kapasitas: e.target.value})} />
+              <label>Daya Tampung Maksimal (Jiwa)</label>
+              <input className="premium-input" required type="number" min="1" placeholder="Daya tampung max" value={formData.kapasitas} onChange={e => setFormData({...formData, kapasitas: e.target.value})} />
+            </div>
+            <div className="premium-form-group">
+              <label>Pengungsi Terisi Saat Ini (Jiwa)</label>
+              <input className="premium-input" type="number" min="0" placeholder="0 jika baru didirikan" value={formData.terisi} onChange={e => setFormData({...formData, terisi: e.target.value})} />
             </div>
           </div>
 

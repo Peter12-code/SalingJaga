@@ -12,6 +12,7 @@ export default function StatusWilayahModal({
   const [selectedStatus, setSelectedStatus] = useState(currentStatus)
   const [alasan, setAlasan] = useState('')
   const [petugas, setPetugas] = useState('Drs. H. Maryono Hasan, M.AP (Kalaksa)')
+  const [mintaDukunganBnpb, setMintaDukunganBnpb] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
 
@@ -69,6 +70,7 @@ export default function StatusWilayahModal({
         onSaveStatus(selectedStatus, {
           alasan: alasan.trim(),
           petugas: petugas.trim(),
+          mintaDukunganBnpb: selectedStatus === 'Tanggap Darurat' ? mintaDukunganBnpb : false,
           waktu: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB',
         })
       }
@@ -168,6 +170,30 @@ export default function StatusWilayahModal({
               required
             />
           </div>
+
+          {selectedStatus === 'Tanggap Darurat' && (
+            <div style={{
+              background: 'rgba(239, 68, 68, 0.08)',
+              border: '1.5px solid rgba(239, 68, 68, 0.35)',
+              borderRadius: '10px',
+              padding: '12px 14px',
+              marginTop: '12px',
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '10px'
+            }}>
+              <input
+                type="checkbox"
+                id="minta-dukungan-bnpb-cb"
+                checked={mintaDukunganBnpb}
+                onChange={(e) => setMintaDukunganBnpb(e.target.checked)}
+                style={{ marginTop: '3px', cursor: 'pointer', width: '16px', height: '16px', accentColor: '#dc2626' }}
+              />
+              <label htmlFor="minta-dukungan-bnpb-cb" style={{ cursor: 'pointer', fontSize: '0.82rem', color: '#991b1b', lineHeight: 1.45 }}>
+                <strong>Eskalasi Otomatis ke BNPB Pusat</strong>: Kirimkan permohonan dukungan armada evakuasi dan logistik darurat ke Pusat Komando Pusdalops BNPB.
+              </label>
+            </div>
+          )}
 
           {errorMsg && (
             <div className="status-dialog-error" role="alert">

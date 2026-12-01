@@ -36,17 +36,17 @@ export default function ReportList() {
   let filtered = activeFilter === ALL_FILTER
     ? laporan
     : activeFilter === 'Baru'
-      ? laporan.filter((l) => l.status === 'Baru' || l.status === 'Ditinjau Admin')
+      ? laporan.filter((l) => l.status === 'Baru' || l.status === 'Ditinjau Admin' || l.status === 'Menunggu Verifikasi BPBD' || !l.isVerified)
       : laporan.filter((l) => l.status === activeFilter)
 
   if (search.trim()) {
     const q = search.toLowerCase()
     filtered = filtered.filter(
       (l) =>
-        l.jenis.toLowerCase().includes(q) ||
-        l.lokasi.toLowerCase().includes(q) ||
-        l.kebutuhan.toLowerCase().includes(q) ||
-        l.id.toLowerCase().includes(q)
+        (l.jenis || l.kategori || '').toLowerCase().includes(q) ||
+        (l.lokasi || '').toLowerCase().includes(q) ||
+        (l.kebutuhan || '').toLowerCase().includes(q) ||
+        String(l.id || '').toLowerCase().includes(q)
     )
   }
 
@@ -54,6 +54,9 @@ export default function ReportList() {
 
   const getFilterCount = (f) => {
     if (f === ALL_FILTER) return laporan.length
+    if (f === 'Baru') {
+      return laporan.filter((l) => l.status === 'Baru' || l.status === 'Ditinjau Admin' || l.status === 'Menunggu Verifikasi BPBD' || !l.isVerified).length
+    }
     return laporan.filter((l) => l.status === f).length
   }
 
@@ -159,6 +162,54 @@ export default function ReportList() {
                       <span>{activeIncidentId === l.id ? 'Fokus Aktif' : 'Fokus'}</span>
                     </button>
 
+                    {/* BADGE LAPORAN WARGA BELUM VERIFIKASI / RESMI */}
+                    {!l.isVerified || l.status === 'Menunggu Verifikasi BPBD' ? (
+                      <span className="card-badge-unverified" style={{
+                        background: '#fef3c7',
+                        color: '#92400e',
+                        border: '1px solid #fde68a',
+                        borderRadius: '6px',
+                        padding: '2px 7px',
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '3px'
+                      }} title="Laporan warga belum diverifikasi BPBD">
+                        ⚠️ Laporan Warga
+                      </span>
+                    ) : l.isOfficial ? (
+                      <span style={{
+                        background: '#e0f2fe',
+                        color: '#0369a1',
+                        border: '1px solid #bae6fd',
+                        borderRadius: '6px',
+                        padding: '2px 6px',
+                        fontSize: '0.68rem',
+                        fontWeight: 600,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '2px'
+                      }} title="Laporan Resmi Komando BPBD">
+                        🛡️ Resmi
+                      </span>
+                    ) : (
+                      <span style={{
+                        background: '#dcfce7',
+                        color: '#15803d',
+                        border: '1px solid #bbf7d0',
+                        borderRadius: '6px',
+                        padding: '2px 6px',
+                        fontSize: '0.68rem',
+                        fontWeight: 600,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '2px'
+                      }} title="Terverifikasi & Sah">
+                        ✓ Sah
+                      </span>
+                    )}
+
                     {/* BADGE DETEKSI LAPORAN GANDA */}
                     {getPotentialDuplicates && getPotentialDuplicates(l).length > 0 && (
                       <span className="card-badge-dup" title="Peringatan: Ditemukan laporan serupa berdekatan">
@@ -187,8 +238,8 @@ export default function ReportList() {
                       {isCritical && <span className="prio-pulse-dot" />}
                       {prio.toUpperCase()}
                     </span>
-                    <span className={`status-pill status-${l.status.toLowerCase().replace(/\s+/g, '-')}`}>
-                      {l.status}
+                    <span className={`status-pill status-${(l.status || 'Baru').toLowerCase().replace(/\s+/g, '-')}`}>
+                      {l.status || 'Baru'}
                     </span>
                   </div>
                 </div>

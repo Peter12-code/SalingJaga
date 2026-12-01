@@ -11,14 +11,32 @@ import {
   X,
   CheckCircle2,
   Sparkles,
+  Sliders,
+  Bed,
+  UserPlus,
+  UserMinus,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import './PoskoCoordinationModal.css'
 
 export default function PoskoCoordinationModal({ isOpen, onClose, onOpenAddPosko, onFocusPoskoOnMap }) {
-  const { poskoList = [], setActiveTab, bpbdWilayah = 'Tangerang' } = useApp()
+  const {
+    poskoList = [],
+    setActiveTab,
+    bpbdWilayah = 'Tangerang',
+    updatePoskoKapasitas,
+    showNotif,
+    catatAktivitas,
+  } = useApp()
+
   const [searchQuery, setSearchQuery] = useState('')
   const [filterStatus, setFilterStatus] = useState('semua') // 'semua' | 'kritis' | 'tersedia'
+
+  // State untuk modal edit kapasitas
+  const [editingPosko, setEditingPosko] = useState(null)
+  const [editKapasitas, setEditKapasitas] = useState(0)
+  const [editTerisi, setEditTerisi] = useState(0)
+  const [editKebutuhan, setEditKebutuhan] = useState('')
 
   if (!isOpen) return null
 
@@ -29,11 +47,7 @@ export default function PoskoCoordinationModal({ isOpen, onClose, onOpenAddPosko
     const remaining = Math.max(0, totalCap - filled)
     const ratio = totalCap > 0 ? filled / totalCap : 0
     const isFullOrCritical = ratio >= 0.85
-    const needs = p.kebutuhanTerdesak || (
-      isFullOrCritical
-        ? 'Makanan siap saji, Matras & selimut, Air mineral galon'
-        : 'Suplemen vitamin, Paket P3K, Popok balita'
-    )
+    const needs = p.kebutuhanTerdesak || 'Makanan siap saji, Matras & selimut, Air bersih galon, Suplemen & P3K dasar'
     return {
       ...p,
       totalCap,
@@ -72,6 +86,50 @@ export default function PoskoCoordinationModal({ isOpen, onClose, onOpenAddPosko
   const handlePasokLogistik = () => {
     onClose()
     if (setActiveTab) setActiveTab('logistics')
+  }
+
+  const handleOpenManageCapacity = (posko) => {
+    setEditingPosko(posko)
+    setEditKapasitas(posko.totalCap || posko.kapasitas || 0)
+    setEditTerisi(posko.filled || posko.terisi || 0)
+    setEditKebutuhan(posko.needs || posko.kebutuhanTerdesak || '')
+  }
+
+  const addKapasitas = (amount) => {
+    setEditKapasitas((prev) => Math.max(1, Number(prev) + amount))
+  }
+
+  const addTerisi = (amount) => {
+    setEditTerisi((prev) => Math.max(0, Number(prev) + amount))
+  }
+
+  const handleSaveCapacity = (e) => {
+    e?.preventDefault()
+    if (!editingPosko) return
+    const finalCap = Math.max(1, Number(editKapasitas))
+    const finalTerisi = Math.max(0, Number(editTerisi))
+    const remaining = Math.max(0, finalCap - finalTerisi)
+
+    if (updatePoskoKapasitas) {
+      updatePoskoKapasitas(editingPosko.id, {
+        kapasitas: finalCap,
+        terisi: finalTerisi,
+        kebutuhanTerdesak: editKebutuhan,
+      })
+    }
+
+    if (catatAktivitas) {
+      catatAktivitas(
+        'kapasitas_posko_diperbarui',
+        `Memperbarui kapasitas ${editingPosko.nama}: Daya Tampung ${finalCap} Jiwa, Terisi ${finalTerisi} Jiwa (Sisa ${remaining} Jiwa)`
+      )
+    }
+
+    if (showNotif) {
+      showNotif(`Daya tampung ${editingPosko.nama} berhasil diperbarui! Sisa siap tampung: ${remaining} jiwa.`)
+    }
+
+    setEditingPosko(null)
   }
 
   return (
@@ -153,6 +211,14 @@ export default function PoskoCoordinationModal({ isOpen, onClose, onOpenAddPosko
               <span className="metric-lbl">Posko Kapasitas Kritis (≥85%)</span>
             </div>
           </div>
+        </div>
+
+        {/* Transparency Banner: Penjelasan Asal Perhitungan Kapasitas */}
+        <div className="posko-formula-ribbon">
+          <Sparkles size={14} className="formula-icon" />
+          <span>
+            <strong>Perhitungan Otomatis:</strong> Total Daya Tampung ({totalCapAll.toLocaleString('id-ID')} Jiwa) − Terisi ({totalFilledAll.toLocaleString('id-ID')} Jiwa) = <strong className="formula-highlight">{totalRemainingAll.toLocaleString('id-ID')} Jiwa Siap Tampung</strong>. Klik tombol <em>"Kelola Kapasitas"</em> di kartu posko mana pun untuk menambah velbed/tenda darurat atau mencatat warga masuk/pulang.
+          </span>
         </div>
 
         {/* Toolbar & Filter */}
@@ -261,7 +327,7 @@ export default function PoskoCoordinationModal({ isOpen, onClose, onOpenAddPosko
                       )}
                     </div>
 
-                    {/* Actions: Tombol Melihat Lokasi di Peta & Pasok Logistik */}
+                    {/* Actions: Tombol Melihat Lokasi di Peta, Kelola Kapasitas, & Pasok Logistik */}
                     <div className="posko-card-actions">
                       <button
                         type="button"
@@ -270,7 +336,17 @@ export default function PoskoCoordinationModal({ isOpen, onClose, onOpenAddPosko
                         title="Tinjau langsung titik koordinat posko di Peta GIS"
                       >
                         <Compass size={14} />
-                        <span>Lihat Lokasi di Peta</span>
+                        <span>Peta</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn-posko-manage-capacity"
+                        onClick={() => handleOpenManageCapacity(item)}
+                        title="Kelola daya tampung dan perbarui jumlah pengungsi saat ini"
+                      >
+                        <Sliders size={14} />
+                        <span>Kelola Kapasitas</span>
                       </button>
 
                       <button
@@ -280,7 +356,7 @@ export default function PoskoCoordinationModal({ isOpen, onClose, onOpenAddPosko
                         title="Buka Gudang Logistik untuk mengirimkan bantuan ke posko ini"
                       >
                         <Package size={14} />
-                        <span>Kirim Pasokan Logistik</span>
+                        <span>Logistik</span>
                       </button>
                     </div>
                   </article>
@@ -293,13 +369,187 @@ export default function PoskoCoordinationModal({ isOpen, onClose, onOpenAddPosko
         {/* Footer */}
         <div className="posko-modal-footer">
           <span className="posko-footer-count">
-            Menampilkan <strong>{filteredShelters.length}</strong> titik posko wilayah Kota Tangerang
+            Menampilkan <strong>{filteredShelters.length}</strong> titik posko wilayah Kota {bpbdWilayah}
           </span>
           <button type="button" className="btn-posko-close-action" onClick={onClose}>
             Tutup
           </button>
         </div>
       </div>
+
+      {/* ============================================================== */}
+      {/* SUB-MODAL: KELOLA KAPASITAS & JUMLAH PENGUNGSI POSKO (BPBD)    */}
+      {/* ============================================================== */}
+      {editingPosko && (
+        <div
+          className="posko-edit-modal-backdrop"
+          onClick={(e) => e.target === e.currentTarget && setEditingPosko(null)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="posko-edit-modal-box">
+            <div className="posko-edit-modal-header">
+              <div className="posko-edit-header-title">
+                <div className="posko-edit-icon-tag">
+                  <Sliders size={20} />
+                </div>
+                <div>
+                  <h3 className="posko-edit-main-title">Kelola Kapasitas & Pengungsian</h3>
+                  <p className="posko-edit-sub-title">
+                    {editingPosko.nama} <span className="posko-edit-badge">{editingPosko.id}</span>
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="posko-edit-close-btn"
+                onClick={() => setEditingPosko(null)}
+                aria-label="Tutup edit kapasitas"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveCapacity} className="posko-edit-form">
+              {/* Live Calculation Preview Banner */}
+              <div className="posko-live-calc-banner">
+                <div className="calc-col">
+                  <span className="calc-label">Daya Tampung Max</span>
+                  <span className="calc-val">{Number(editKapasitas).toLocaleString('id-ID')} Jiwa</span>
+                </div>
+                <span className="calc-operator">−</span>
+                <div className="calc-col">
+                  <span className="calc-label">Pengungsi Terisi</span>
+                  <span className="calc-val text-amber">{Number(editTerisi).toLocaleString('id-ID')} Jiwa</span>
+                </div>
+                <span className="calc-operator">=</span>
+                <div className="calc-col">
+                  <span className="calc-label">Sisa Kuota Siap Tampung</span>
+                  <span className={`calc-val ${(editKapasitas - editTerisi) <= 0 ? 'text-red' : 'text-green'}`}>
+                    {Math.max(0, editKapasitas - editTerisi).toLocaleString('id-ID')} Jiwa
+                  </span>
+                </div>
+              </div>
+
+              {/* Progress Bar Simulasi */}
+              <div className="posko-edit-sim-progress">
+                {(() => {
+                  const cap = Math.max(1, Number(editKapasitas))
+                  const filled = Math.max(0, Number(editTerisi))
+                  const pct = Math.round((filled / cap) * 100)
+                  return (
+                    <>
+                      <div className="sim-progress-bar">
+                        <div
+                          className={`sim-progress-fill ${pct >= 90 ? 'fill-red' : pct >= 80 ? 'fill-amber' : 'fill-green'}`}
+                          style={{ width: `${Math.min(100, pct)}%` }}
+                        />
+                      </div>
+                      <div className="sim-progress-meta">
+                        <span>Status Keterisian: <strong>{pct}%</strong></span>
+                        <span className={pct >= 90 ? 'text-red' : pct >= 80 ? 'text-amber' : 'text-green'}>
+                          {pct >= 95 ? '⚠️ Penuh 100%' : pct >= 85 ? '⚠️ Kapasitas Kritis' : '✓ Siap Tampung'}
+                        </span>
+                      </div>
+                    </>
+                  )
+                })()}
+              </div>
+
+              {/* SECTION 1: DAYA TAMPUNG MAKSIMAL (TAMBAH VELBED / TENDA) */}
+              <div className="posko-edit-field-group">
+                <label className="posko-edit-label">
+                  <span className="label-bold">Daya Tampung Maksimal (Total Ranjang / Velbed Fisik)</span>
+                  <small className="posko-edit-hint">Kapasitas maksimal yang mampu ditampung lokasi ini</small>
+                </label>
+                <div className="posko-input-with-stepper">
+                  <input
+                    type="number"
+                    min="1"
+                    className="posko-number-input"
+                    value={editKapasitas}
+                    onChange={(e) => setEditKapasitas(e.target.value)}
+                    required
+                  />
+                  <span className="unit-suffix">Jiwa</span>
+                </div>
+                <div className="posko-quick-adjust-row">
+                  <span className="quick-adjust-label">Tambah Daya Tampung:</span>
+                  <button type="button" className="btn-quick-chip" onClick={() => addKapasitas(20)}>
+                    <Bed size={12} /> +20 Velbed
+                  </button>
+                  <button type="button" className="btn-quick-chip" onClick={() => addKapasitas(50)}>
+                    <Building2 size={12} /> +50 Tenda BNPB
+                  </button>
+                  <button type="button" className="btn-quick-chip" onClick={() => addKapasitas(100)}>
+                    <Plus size={12} /> +100 Barak TNI
+                  </button>
+                </div>
+              </div>
+
+              {/* SECTION 2: JUMLAH WARGA TERISI (EVAKUASI MASUK / KELUAR) */}
+              <div className="posko-edit-field-group">
+                <label className="posko-edit-label">
+                  <span className="label-bold">Jumlah Pengungsi Terisi Saat Ini</span>
+                  <small className="posko-edit-hint">Data warga yang saat ini menginap/mengungsi di posko</small>
+                </label>
+                <div className="posko-input-with-stepper">
+                  <input
+                    type="number"
+                    min="0"
+                    className="posko-number-input"
+                    value={editTerisi}
+                    onChange={(e) => setEditTerisi(e.target.value)}
+                    required
+                  />
+                  <span className="unit-suffix">Jiwa</span>
+                </div>
+                <div className="posko-quick-adjust-row">
+                  <span className="quick-adjust-label">Catat Masuk / Pulang:</span>
+                  <button type="button" className="btn-quick-chip green" onClick={() => addTerisi(5)}>
+                    <UserPlus size={12} /> +5 Warga
+                  </button>
+                  <button type="button" className="btn-quick-chip green" onClick={() => addTerisi(15)}>
+                    <Users size={12} /> +15 Rombongan
+                  </button>
+                  <button type="button" className="btn-quick-chip orange" onClick={() => addTerisi(-5)}>
+                    <UserMinus size={12} /> -5 Pulang
+                  </button>
+                  <button type="button" className="btn-quick-chip orange" onClick={() => addTerisi(-15)}>
+                    <UserMinus size={12} /> -15 Relokasi
+                  </button>
+                </div>
+              </div>
+
+              {/* SECTION 3: KEBUTUHAN TERDESAK */}
+              <div className="posko-edit-field-group">
+                <label className="posko-edit-label">
+                  <span className="label-bold">Kebutuhan Terdesak Posko</span>
+                  <small className="posko-edit-hint">Catatan logistik & medis darurat untuk tim suplai BPBD</small>
+                </label>
+                <textarea
+                  rows="2"
+                  className="posko-textarea-input"
+                  value={editKebutuhan}
+                  onChange={(e) => setEditKebutuhan(e.target.value)}
+                  placeholder="Contoh: Susu balita, 50 matras tidur, 800 liter air mineral, selimut"
+                />
+              </div>
+
+              {/* ACTION BUTTONS */}
+              <div className="posko-edit-actions">
+                <button type="button" className="btn-cancel-edit" onClick={() => setEditingPosko(null)}>
+                  Batal
+                </button>
+                <button type="submit" className="btn-submit-edit">
+                  <CheckCircle2 size={16} />
+                  <span>Simpan Pembaruan Kapasitas</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

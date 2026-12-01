@@ -79,7 +79,7 @@ export default function VolunteerDispatchSection() {
       {/* TEAM CARDS GRID */}
       <div className="v-cards-grid">
         {filtered.map((rel) => {
-          const statusClass = rel.status.toLowerCase().replace(/[\s()]+/g, '-')
+          const statusClass = (rel.status || 'Siaga').toLowerCase().replace(/[\s()]+/g, '-')
           const isOperational = ['di-lokasi', 'aktif-operasi', 'menuju-lokasi'].includes(statusClass)
 
           return (

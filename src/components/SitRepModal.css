@@ -1,8 +1,8 @@
-/* SitRepModal.css */
+/* SitRepModal.css - Comprehensive Light & Dark Theme Support */
 .sitrep-modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(5, 12, 24, 0.75);
+  background-color: rgba(5, 12, 24, 0.78);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   display: flex;
@@ -10,7 +10,7 @@
   justify-content: center;
   z-index: 9999;
   padding: 1.5rem;
-  animation: sitrepFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: sitrepFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes sitrepFadeIn {
@@ -26,25 +26,40 @@
 
 .sitrep-modal-card {
   width: 100%;
-  max-width: 820px;
+  max-width: 860px;
   max-height: 90vh;
-  background: var(--bg-card, #0f172a);
-  border: 1px solid rgba(59, 130, 246, 0.3);
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.1));
   border-radius: 18px;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.6), 0 0 40px rgba(59, 130, 246, 0.15);
+  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.2), 0 0 35px rgba(37, 99, 235, 0.08);
   overflow: hidden;
-  color: var(--text-main, #f8fafc);
+  color: var(--text-main, #0f172a);
 }
 
+[data-theme='dark'] .sitrep-modal-card {
+  background: #0f172a;
+  border-color: rgba(59, 130, 246, 0.3);
+  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7), 0 0 40px rgba(59, 130, 246, 0.15);
+  color: #f8fafc;
+}
+
+/* ==========================================================================
+   1. HEADER
+   ========================================================================== */
 .sitrep-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 1.5rem 1.75rem;
-  background: linear-gradient(135deg, rgba(30, 58, 138, 0.4) 0%, rgba(15, 23, 42, 0.8) 100%);
+  padding: 1.35rem 1.75rem;
+  background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%);
   border-bottom: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+[data-theme='dark'] .sitrep-header {
+  background: linear-gradient(135deg, rgba(30, 58, 138, 0.45) 0%, rgba(15, 23, 42, 0.85) 100%);
+  border-bottom-color: rgba(59, 130, 246, 0.25);
 }
 
 .sitrep-header-left {
@@ -62,38 +77,51 @@
   border-radius: 14px;
   background: linear-gradient(135deg, #2563eb, #1d4ed8);
   color: #fff;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
   flex-shrink: 0;
 }
 
 .sitrep-eyebrow {
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 850;
   letter-spacing: 0.08em;
-  color: #60a5fa;
+  color: #2563eb;
   text-transform: uppercase;
   margin-bottom: 0.25rem;
+}
+
+[data-theme='dark'] .sitrep-eyebrow {
+  color: #60a5fa;
 }
 
 .sitrep-title {
   margin: 0;
   font-size: 1.35rem;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.02em;
+  color: var(--text-main, #0f172a);
+}
+
+[data-theme='dark'] .sitrep-title {
   color: #f8fafc;
 }
 
 .sitrep-subtitle {
   display: block;
   font-size: 0.82rem;
-  color: #94a3b8;
+  color: #475569;
   margin-top: 0.25rem;
+  line-height: 1.4;
+}
+
+[data-theme='dark'] .sitrep-subtitle {
+  color: #94a3b8;
 }
 
 .sitrep-btn-close {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #94a3b8;
+  background: rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  color: #64748b;
   border-radius: 10px;
   width: 36px;
   height: 36px;
@@ -104,18 +132,27 @@
   transition: all 0.2s;
 }
 
+[data-theme='dark'] .sitrep-btn-close {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #94a3b8;
+}
+
 .sitrep-btn-close:hover {
-  background: rgba(239, 68, 68, 0.2);
+  background: rgba(239, 68, 68, 0.15);
   color: #ef4444;
   border-color: rgba(239, 68, 68, 0.3);
 }
 
+/* ==========================================================================
+   2. BODY & CONTROL STRIP
+   ========================================================================== */
 .sitrep-body {
-  padding: 1.5rem 1.75rem;
+  padding: 1.35rem 1.75rem;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.15rem;
 }
 
 .sitrep-action-toolbar {
@@ -124,10 +161,15 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 1rem;
-  background: rgba(15, 23, 42, 0.6);
+  background: #f8fafc;
   padding: 0.75rem 1rem;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid #e2e8f0;
+}
+
+[data-theme='dark'] .sitrep-action-toolbar {
+  background: rgba(15, 23, 42, 0.65);
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
 .sitrep-meta-indicator {
@@ -135,6 +177,10 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.82rem;
+  color: #475569;
+}
+
+[data-theme='dark'] .sitrep-meta-indicator {
   color: #94a3b8;
 }
 
@@ -144,13 +190,19 @@
   border-radius: 50%;
   background: #10b981;
   box-shadow: 0 0 8px #10b981;
-  animation: pulseBeacon 1.5s infinite;
+  animation: pulseSitrep 1.5s infinite;
+}
+
+@keyframes pulseSitrep {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.15); }
 }
 
 .sitrep-buttons-group {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .btn-sitrep-copy {
@@ -162,11 +214,11 @@
   border: none;
   padding: 0.55rem 1rem;
   border-radius: 8px;
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.84rem;
+  font-weight: 700;
   cursor: pointer;
   transition: all 0.2s;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
 }
 
 .btn-sitrep-copy:hover {
@@ -183,23 +235,39 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #cbd5e1;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #334155;
   padding: 0.55rem 0.85rem;
   border-radius: 8px;
   font-size: 0.82rem;
-  font-weight: 500;
+  font-weight: 650;
   cursor: pointer;
   transition: all 0.2s;
 }
 
+[data-theme='dark'] .btn-sitrep-download,
+[data-theme='dark'] .btn-sitrep-print {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+}
+
 .btn-sitrep-download:hover,
 .btn-sitrep-print:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+[data-theme='dark'] .btn-sitrep-download:hover,
+[data-theme='dark'] .btn-sitrep-print:hover {
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
 }
 
+/* ==========================================================================
+   3. EDITABLE CATATAN PUSDALOPS
+   ========================================================================== */
 .sitrep-custom-note-card {
   display: flex;
   flex-direction: column;
@@ -211,20 +279,30 @@
   align-items: center;
   gap: 0.4rem;
   font-size: 0.82rem;
-  font-weight: 600;
+  font-weight: 750;
+  color: #1d4ed8;
+}
+
+[data-theme='dark'] .sitrep-note-label {
   color: #60a5fa;
 }
 
 .sitrep-note-input {
-  background: rgba(15, 23, 42, 0.7);
-  border: 1px solid rgba(59, 130, 246, 0.25);
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
   border-radius: 10px;
   padding: 0.65rem 0.85rem;
-  color: #e2e8f0;
-  font-size: 0.85rem;
+  color: var(--text-main, #0f172a);
+  font-size: 0.86rem;
   font-family: inherit;
   resize: vertical;
   transition: border-color 0.2s;
+}
+
+[data-theme='dark'] .sitrep-note-input {
+  background: rgba(15, 23, 42, 0.75);
+  border-color: rgba(59, 130, 246, 0.3);
+  color: #e2e8f0;
 }
 
 .sitrep-note-input:focus {
@@ -233,12 +311,20 @@
   box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
 }
 
+/* ==========================================================================
+   4. PREVIEW BOX
+   ========================================================================== */
 .sitrep-preview-box {
-  background: #0b1120;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
   padding: 1.25rem;
   position: relative;
+}
+
+[data-theme='dark'] .sitrep-preview-box {
+  background: #0b1120;
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
 .sitrep-preview-header {
@@ -247,13 +333,17 @@
   justify-content: space-between;
   margin-bottom: 1rem;
   padding-bottom: 0.75rem;
-  border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+  border-bottom: 1px dashed #cbd5e1;
+}
+
+[data-theme='dark'] .sitrep-preview-header {
+  border-bottom-color: rgba(255, 255, 255, 0.12);
 }
 
 .sitrep-preview-watermark {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
   color: #64748b;
 }
 
@@ -261,88 +351,147 @@
   padding: 0.25rem 0.65rem;
   border-radius: 6px;
   font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
 }
 
 .sitrep-preview-status.status-siaga {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+[data-theme='dark'] .sitrep-preview-status.status-siaga {
   background: rgba(245, 158, 11, 0.15);
   color: #f59e0b;
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-color: rgba(245, 158, 11, 0.3);
 }
 
 .sitrep-preview-status.status-tanggap-darurat {
-  background: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
 }
 
+[data-theme='dark'] .sitrep-preview-status.status-tanggap-darurat {
+  background: rgba(239, 68, 68, 0.18);
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+/* KPI Grid */
 .sitrep-kpi-summary-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 0.75rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.15rem;
 }
 
 .kpi-box {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 8px;
-  padding: 0.65rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.7rem 0.5rem;
   text-align: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme='dark'] .kpi-box {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
 }
 
 .kpi-num {
   display: block;
-  font-size: 1.25rem;
-  font-weight: 800;
+  font-size: 1.3rem;
+  font-weight: 850;
+  color: var(--text-main, #0f172a);
+}
+
+[data-theme='dark'] .kpi-num {
   color: #f8fafc;
 }
 
 .kpi-label {
   display: block;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: #64748b;
+  margin-top: 0.2rem;
+}
+
+[data-theme='dark'] .kpi-label {
   color: #94a3b8;
-  margin-top: 0.15rem;
 }
 
 .kpi-box.text-orange .kpi-num {
-  color: #f97316;
+  color: #ea580c;
 }
 
 .kpi-box.text-blue .kpi-num {
+  color: #0284c7;
+}
+
+[data-theme='dark'] .kpi-box.text-orange .kpi-num {
+  color: #fb923c;
+}
+
+[data-theme='dark'] .kpi-box.text-blue .kpi-num {
   color: #38bdf8;
 }
 
+/* Monospaced SitRep Text */
 .sitrep-monospaced-text {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   line-height: 1.6;
-  color: #cbd5e1;
+  color: #1e293b;
   white-space: pre-wrap;
   margin: 0;
-  background: rgba(0, 0, 0, 0.3);
-  padding: 1rem;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.04);
-  max-height: 280px;
+  background: #ffffff;
+  padding: 1.15rem;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  max-height: 300px;
   overflow-y: auto;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.03);
 }
 
+[data-theme='dark'] .sitrep-monospaced-text {
+  background: rgba(0, 0, 0, 0.4);
+  color: #cbd5e1;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   5. FOOTER
+   ========================================================================== */
 .sitrep-footer {
-  padding: 1.25rem 1.75rem;
-  background: rgba(15, 23, 42, 0.9);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 1.15rem 1.75rem;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
 }
 
+[data-theme='dark'] .sitrep-footer {
+  background: rgba(15, 23, 42, 0.9);
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
 .sitrep-footer-hint {
   font-size: 0.78rem;
-  color: #94a3b8;
+  color: #64748b;
   max-width: 520px;
+  line-height: 1.4;
+}
+
+[data-theme='dark'] .sitrep-footer-hint {
+  color: #94a3b8;
 }
 
 .btn-sitrep-primary-action {
@@ -352,13 +501,14 @@
   background: linear-gradient(135deg, #2563eb, #1d4ed8);
   color: #fff;
   border: none;
-  padding: 0.65rem 1.25rem;
+  padding: 0.65rem 1.35rem;
   border-radius: 10px;
   font-size: 0.88rem;
-  font-weight: 700;
+  font-weight: 750;
   cursor: pointer;
   transition: all 0.2s;
   box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+  white-space: nowrap;
 }
 
 .btn-sitrep-primary-action:hover {
@@ -366,12 +516,29 @@
   transform: translateY(-1px);
 }
 
+/* ==========================================================================
+   RESPONSIVE
+   ========================================================================== */
 @media (max-width: 640px) {
+  .sitrep-modal-backdrop {
+    padding: 8px;
+  }
+  .sitrep-modal-card {
+    max-height: 96vh;
+    border-radius: 14px;
+  }
+  .sitrep-header {
+    padding: 1rem 1.25rem;
+  }
+  .sitrep-body {
+    padding: 1rem 1.25rem;
+  }
   .sitrep-kpi-summary-grid {
     grid-template-columns: repeat(2, 1fr);
   }
   .sitrep-footer {
     flex-direction: column;
     align-items: stretch;
+    padding: 1rem 1.25rem;
   }
 }

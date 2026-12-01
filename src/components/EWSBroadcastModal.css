@@ -620,3 +620,23 @@
   background: #f1f5f9;
   color: #475569;
 }
+
+@media (max-width: 640px) {
+  .ews-modal-backdrop {
+    padding: 8px;
+  }
+  .ews-modal-container {
+    max-height: 96vh;
+    border-radius: 14px;
+  }
+  .ews-modal-header {
+    padding: 14px 16px;
+  }
+  .ews-form-body {
+    padding: 14px 16px;
+  }
+  .ews-danger-level-selector {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}

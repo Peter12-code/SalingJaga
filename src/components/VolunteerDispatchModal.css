@@ -303,3 +303,19 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+@media (max-width: 640px) {
+  .modal-backdrop {
+    padding: 8px;
+  }
+  .dispatch-modal-card {
+    max-height: 96vh;
+    border-radius: 14px;
+  }
+  .dispatch-modal-header {
+    padding: 14px 16px;
+  }
+  .dispatch-modal-body {
+    padding: 14px 16px;
+  }
+}

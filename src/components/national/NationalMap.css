@@ -560,3 +560,30 @@
   text-align: center;
   margin-top: 6px;
 }
+
+@media (max-width: 768px) {
+  .national-map-viewport-wrapper,
+  .national-leaflet-map-canvas,
+  .national-leaflet-map-canvas .leaflet-container {
+    height: clamp(340px, 48vh, 420px);
+    min-height: 340px;
+  }
+
+  .national-map-header {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+
+  .map-header-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .map-floating-quick-bar {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    padding: 6px 10px;
+    font-size: 0.72rem;
+  }
+}

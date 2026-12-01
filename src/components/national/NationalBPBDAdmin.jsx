@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { Link } from 'react-router-dom'
 import {
   Shield,
   ShieldAlert,
@@ -296,7 +297,22 @@ export default function NationalBPBDAdmin() {
           </div>
         </div>
 
-        <div className="admin-header-right">
+        <div className="admin-header-right" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <Link
+            to="/bnpb/administrasi-bpbd"
+            className="btn-admin-add-account"
+            style={{
+              background: 'rgba(15, 23, 42, 0.78)',
+              border: '1px solid rgba(56, 189, 248, 0.45)',
+              color: '#38bdf8',
+              textDecoration: 'none',
+            }}
+            title="Buka halaman penuh Pusat Administrasi, Pembekuan Siber & Audit Immutable BPBD"
+          >
+            <Lock size={15} />
+            <span>Konsol Keamanan & Audit Penuh</span>
+            <ExternalLink size={14} />
+          </Link>
           <button
             type="button"
             className="btn-admin-add-account"

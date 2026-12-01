@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, useEffect } from 'react'
+import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react'
 import confetti from 'canvas-confetti'
 import {
   dummyLaporan,
@@ -17,6 +17,7 @@ import {
   dummyKeluargaLintasDaerah,
   dummyRiwayatEwsNasional,
   STATUS_WILAYAH_NASIONAL,
+  TINGKAT_KEPARAHAN,
   dummyAkunBPBDList,
   STATUS_AKUN_BPBD,
   MODE_PEMBEKUAN_BPBD,
@@ -24,6 +25,8 @@ import {
   dummyAuditAdministrasiList,
 } from '../data/nationalData'
 import { playSuccessSound, playRadioChirp, playAlertSiren } from '../utils/audio'
+import { API_BASE } from '../config/api'
+import { calculateDeterministicTriage } from '../utils/triageEngine'
 
 const loadStorage = (key, fallback) => {
   try {
@@ -77,9 +80,22 @@ const initialAktivitasBNPB = [
 ]
 
 const AppContext = createContext(null)
+const CLIENT_SESSION_ID = 'cli_' + Math.random().toString(36).slice(2, 10)
 
 export function AppProvider({ children }) {
-  const [laporan, setLaporan] = useState(dummyLaporan)
+  const [laporan, setLaporan] = useState(() => {
+    const saved = loadStorage('salingjaga_laporan', null)
+    const myReports = loadStorage('salingjaga_my_disaster_reports', [])
+    let base = Array.isArray(saved) && saved.length > 0 ? saved : dummyLaporan
+    if (Array.isArray(myReports) && myReports.length > 0) {
+      const existingIds = new Set(base.map((l) => l.id))
+      const toAdd = myReports.filter((r) => !existingIds.has(r.id))
+      if (toAdd.length > 0) {
+        base = [...toAdd, ...base]
+      }
+    }
+    return base
+  })
   const [stats, setStats] = useState(dummyStats)
   const [poskoList, setPoskoList] = useState(dummyPosko)
   const [relawanList, setRelawanList] = useState(dummyRelawan)
@@ -120,6 +136,7 @@ export function AppProvider({ children }) {
   const [loadingAnalysis, setLoadingAnalysis] = useState(false)
   const [analysisError, setAnalysisError] = useState(null)
   const [showForm, setShowForm] = useState(false)
+  const [isEmergencyCameraOpen, setIsEmergencyCameraOpen] = useState(false)
   const [notification, setNotification] = useState(null)
   const [isAuthenticated, setIsAuthenticated] = useState(false) 
   const [adminLevel, setAdminLevel] = useState('regional') 
@@ -254,20 +271,6 @@ export function AppProvider({ children }) {
     }
     setAktivitasBPBD((prev) => [newActivity, ...prev])
   }, [bpbdWilayah])
-
-  const updateStatusWilayah = useCallback((statusBaru, meta = {}) => {
-    setStatusWilayah(statusBaru)
-    const alasanText = meta.alasan ? ` (Alasan: ${meta.alasan})` : ''
-    const petugasText = meta.petugas ? ` [Oleh: ${meta.petugas}]` : ''
-    catatAktivitas(
-      'status_diubah',
-      `Mengubah Status Operasional Wilayah Kota ${bpbdWilayah || 'Tangerang'} menjadi ${statusBaru}${alasanText}${petugasText}`
-    )
-    showNotif(
-      `Status Wilayah diperbarui: ${statusBaru}`,
-      statusBaru === 'Tanggap Darurat' ? 'warning' : 'success'
-    )
-  }, [bpbdWilayah, catatAktivitas, showNotif])
 
   // Catatan lapangan singkat
   const tambahCatatanLapangan = useCallback(
@@ -410,13 +413,16 @@ export function AppProvider({ children }) {
 
   const tambahLaporan = useCallback(
     (formData) => {
-      const newId = `LPR-${String(laporan.length + 1).padStart(3, '0')}`
+      const newId = formData.id || `LPR-${String(Date.now()).slice(-4)}`
+      const isOfficer = Boolean(formData.isOfficial || formData.isOfficer)
       const defaultLat = formData.lat || -6.835 + (Math.random() - 0.5) * 0.04
       const defaultLng = formData.lng || 108.22 + (Math.random() - 0.5) * 0.04
+      const rawNoHp = formData.noHp || formData.nomorHp || formData.telepon || formData.kontak || ''
 
       const newLaporan = {
         id: newId,
         ...formData,
+        noHp: rawNoHp,
         lat: Number(defaultLat),
         lng: Number(defaultLng),
         radius: formData.radius || 750,
@@ -427,17 +433,26 @@ export function AppProvider({ children }) {
         foto:
           formData.foto ||
           'https://images.unsplash.com/photo-1547683905-f686c993aae5?auto=format&fit=crop&w=800&q=80',
-        status: STATUS_LAPORAN.BARU,
-        waktuLapor: new Date().toISOString(),
-        pelapor: formData.pelapor || 'Warga Pelapor (App SalingJaga)',
-        analisisAI: null,
+        status: formData.status || (isOfficer ? (STATUS_LAPORAN?.DIPROSES || 'Diproses') : (STATUS_LAPORAN?.BARU || 'Baru')),
+        isVerified: isOfficer ? true : Boolean(formData.isVerified),
+        isOfficial: isOfficer,
+        waktuLapor: formData.waktuLapor || new Date().toISOString(),
+        pelapor: formData.pelapor || (formData.namaPelapor ? `${formData.namaPelapor}${rawNoHp ? ` (${rawNoHp})` : ''}` : 'Warga Pelapor (App SalingJaga)'),
+        analisisAI: formData.analisisAI || calculateDeterministicTriage(formData),
       }
 
       setLaporan((prev) => [newLaporan, ...prev])
+      try {
+        fetch(`${API_BASE}/laporan-darurat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...newLaporan, clientId: CLIENT_SESSION_ID }),
+        }).catch(() => {})
+      } catch (e) {}
       setStats((prev) => ({
         ...prev,
         laporanMasuk: prev.laporanMasuk + 1,
-        totalWargaTerdampak: prev.totalWargaTerdampak + Number(formData.jumlahWarga),
+        totalWargaTerdampak: prev.totalWargaTerdampak + Number(formData.jumlahWarga || 0),
       }))
       setSelectedId(newId)
       setShowForm(false)
@@ -448,74 +463,83 @@ export function AppProvider({ children }) {
       confetti({ particleCount: 60, spread: 70, origin: { y: 0.6 } })
       showNotif(`Laporan ${newId} berhasil dikirim dan disematkan ke Peta GIS.`)
     },
-    [laporan.length, showNotif]
+    [showNotif]
   )
 
   const ubahStatusLaporan = useCallback((id, statusBaru) => {
     const current = laporan.find((l) => l.id === id)
     if (!current || current.status === statusBaru) return
+    const isNowVerified = ['diproses', 'sedang ditangani', 'selesai', 'disahkan', 'terverifikasi'].includes(String(statusBaru).toLowerCase())
+    const isRejected = String(statusBaru).toLowerCase().includes('tolak') || String(statusBaru).toLowerCase().includes('hoaks')
+
     setLaporan((prev) =>
-      prev.map((l) => (l.id === id ? { ...l, status: statusBaru, diperbaruiOleh: adminLevel === 'nasional' ? 'Super Admin BNPB Pusat' : 'Admin BPBD Daerah', waktuPembaruan: new Date().toISOString() } : l))
+      prev.map((l) => (l.id === id ? {
+        ...l,
+        status: statusBaru,
+        isVerified: isNowVerified,
+        statusVerifikasi: isNowVerified
+          ? `Terverifikasi Resmi (${adminLevel === 'nasional' ? 'Pusdalops BNPB Pusat' : `Pusdalops BPBD ${bpbdWilayah || 'Daerah'}`})`
+          : (isRejected ? 'Ditolak (Terindikasi Hoaks)' : l.statusVerifikasi),
+        diperbaruiOleh: adminLevel === 'nasional' ? 'Super Admin BNPB Pusat' : `Admin BPBD ${bpbdWilayah || 'Daerah'}`,
+        waktuPembaruan: new Date().toISOString()
+      } : l))
     )
     catatAktivitas('laporan_ditinjau', `Meninjau dan memperbarui status laporan #${id} (${current.jenis} di ${current.lokasi}) menjadi ${statusBaru}`)
+
+    // 1. Sync ke server backend SQLite
+    try {
+      fetch(`${API_BASE}/laporan-darurat/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id,
+          status: statusBaru,
+          isVerified: isNowVerified,
+          statusVerifikasi: isNowVerified
+            ? `Terverifikasi Resmi (${adminLevel === 'nasional' ? 'Pusdalops BNPB Pusat' : `Pusdalops BPBD ${bpbdWilayah || 'Daerah'}`})`
+            : (isRejected ? 'Ditolak (Terindikasi Hoaks)' : current.statusVerifikasi),
+          officer: adminLevel === 'nasional' ? 'Super Admin BNPB Pusat' : `Admin BPBD ${bpbdWilayah || 'Daerah'}`,
+          clientId: CLIENT_SESSION_ID,
+        })
+      }).catch(() => {})
+    } catch {}
+
+    // 2. Sinkronkan ke riwayat laporan warga di localStorage
+    try {
+      const saved = localStorage.getItem('salingjaga_my_disaster_reports')
+      if (saved) {
+        const parsed = JSON.parse(saved)
+        let changed = false
+        const updated = parsed.map(r => {
+          if (r.id === id) {
+            changed = true
+            return {
+              ...r,
+              status: statusBaru,
+              isVerified: isNowVerified,
+              statusVerifikasi: isNowVerified
+                ? `Terverifikasi Resmi (${adminLevel === 'nasional' ? 'Pusdalops BNPB Pusat' : `Pusdalops BPBD ${bpbdWilayah || 'Daerah'}`})`
+                : (isRejected ? 'Ditolak (Terindikasi Hoaks)' : r.statusVerifikasi)
+            }
+          }
+          return r
+        })
+        if (changed) {
+          localStorage.setItem('salingjaga_my_disaster_reports', JSON.stringify(updated))
+          window.dispatchEvent(new Event('salingjaga_data_updated'))
+        }
+      }
+    } catch {}
+
     if (statusBaru === STATUS_LAPORAN.SELESAI) {
       setStats((prev) => ({ ...prev, bantuanTersalurkan: prev.bantuanTersalurkan + 1 }))
       playSuccessSound()
       confetti({ particleCount: 80, spread: 80, origin: { y: 0.5 } })
     }
-  }, [adminLevel, catatAktivitas, laporan])
+  }, [adminLevel, bpbdWilayah, catatAktivitas, laporan])
 
-  const generateAutonomousAiTriage = (target) => {
-    const isWater = /banjir|tsunami|tenggelam|air/i.test(target.jenis + ' ' + target.kondisi)
-    const isLandslide = /longsor|tebing|tanah/i.test(target.jenis + ' ' + target.kondisi)
-    const isQuake = /gempa|retak|runtuh/i.test(target.jenis + ' ' + target.kondisi)
-    const isFire = /kebakaran|api|kios/i.test(target.jenis + ' ' + target.kondisi)
-
-    let prioritas = 'sedang'
-    let skor = 60
-
-    if (target.jumlahWarga > 100 || isWater || isQuake || target.balitaDanLansia > 20) {
-      prioritas = 'kritis'
-      skor = Math.min(98, 85 + Math.floor(Math.random() * 12))
-    } else if (target.jumlahWarga > 30 || isLandslide || isFire) {
-      prioritas = 'tinggi'
-      skor = 72 + Math.floor(Math.random() * 12)
-    }
-
-    const kebutuhanUtama = []
-    const jenisRelawan = []
-    const tindakanAdmin = []
-
-    if (isWater) {
-      kebutuhanUtama.push('Perahu karet SAR bermotor (min. 4 unit)', 'Life jacket & tali penyelamat', 'Air mineral 3.000 liter', 'Paket obat kulit & diare')
-      jenisRelawan.push('Tim SAR Air & Evakuasi', 'Tim Medis Darurat', 'Dapur Umum')
-      tindakanAdmin.push('Koordinasi posko pengungsian primer', 'Amankan suplai listrik tegangan rendah', 'Siapkan jalur evakuasi perahu')
-    } else if (isLandslide) {
-      kebutuhanUtama.push('Alat berat mini loader / excavator', 'Tenda pleton evakuasi', 'Lampu sorot penerangan genset', 'P3K trauma luka')
-      jenisRelawan.push('Unit K9 & Runtuhan', 'Relawan Konstruksi Lapangan', 'Tim Medis')
-      tindakanAdmin.push('Sterilisasi zona mahkota lereng labil', 'Buka akses logistik darurat')
-    } else if (isQuake) {
-      kebutuhanUtama.push('Tenda tahan gempa 30 unit', 'Matras & selimut tidur hangat', 'Dokter bedah tulang / ortopedi', 'Logistik pangan balita')
-      jenisRelawan.push('Tim Trauma & Bedah', 'Relawan Psikososial Ramah Anak', 'Tagana')
-      tindakanAdmin.push('Inspeksi ketahanan struktur posko', 'Sebarkan peta titik kumpul aman gempa')
-    } else {
-      kebutuhanUtama.push('Tenda darurat & terpal', 'Sembako & air bersih', 'Peralatan sanitasi darurat')
-      jenisRelawan.push('Relawan Logistik', 'Dapur Umum Mandiri')
-      tindakanAdmin.push('Verifikasi data korban dan aset terdampak', 'Salurkan bantuan awal')
-    }
-
-    return {
-      prioritas,
-      skor,
-      ringkasan: `Evaluasi cerdas mengidentifikasi musibah ${target.jenis} di ${target.lokasi} berdampak pada ${target.jumlahWarga} warga. Kebutuhan primer difokuskan pada penyelamatan jiwa dan stabilisasi kebutuhan dasar.`,
-      kebutuhanUtama,
-      jenisRelawan,
-      tindakanAdmin,
-      batasWaktuRespons: prioritas === 'kritis' ? '2 jam' : prioritas === 'tinggi' ? '4 jam' : '12 jam',
-      perluVerifikasi: ['Akses jalan alternatif logistik', 'Validitas data kelompok rentan di lokasi'],
-      engineSource: 'SalingJaga Neural Triage AI v2.4 (Edge Evaluator)',
-      dibuatPada: new Date().toISOString(),
-    }
+  function generateAutonomousAiTriage(target = {}) {
+    return calculateDeterministicTriage(target)
   }
 
   const analisisAI = useCallback(
@@ -526,76 +550,51 @@ export function AppProvider({ children }) {
       setLoadingAnalysis(true)
       setAnalysisError(null)
 
-      const payload = {
-        jenis: target.jenis,
-        lokasi: target.lokasi,
-        jumlahWarga: target.jumlahWarga,
-        kondisi: target.kondisi,
-        kebutuhan: target.kebutuhan,
-      }
-
       try {
-        const langflowUrl = import.meta.env.VITE_LANGFLOW_URL || 'http://localhost:7860'
-        const flowId = import.meta.env.VITE_LANGFLOW_FLOW_ID || 'analyze_disaster_report'
+        let aiResult = null
 
-        const controller = new AbortController()
-        const timeoutId = setTimeout(() => controller.abort(), 3500)
-
-        const res = await fetch(`${langflowUrl}/api/v1/run/${flowId}?stream=false`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            input_value: JSON.stringify(payload),
-            input_type: 'chat',
-            output_type: 'chat',
-            tweaks: {},
-          }),
-          signal: controller.signal,
-        })
-        clearTimeout(timeoutId)
-
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-
-        const raw = await res.json()
-        const outputText =
-          raw?.outputs?.[0]?.outputs?.[0]?.results?.message?.text ||
-          raw?.outputs?.[0]?.outputs?.[0]?.messages?.[0]?.message ||
-          JSON.stringify(raw)
-
-        let analisis
+        // Evaluasi deterministik standar BNPB & START Triage
         try {
-          const jsonMatch = outputText.match(/\{[\s\S]*\}/)
-          analisis = jsonMatch ? JSON.parse(jsonMatch[0]) : { raw: outputText }
+          const controller = new AbortController()
+          const timeoutId = setTimeout(() => controller.abort(), 2000)
+          const res = await fetch(`${API_BASE}/ai/triage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(target),
+            signal: controller.signal,
+          })
+          clearTimeout(timeoutId)
+          if (res.ok) {
+            const data = await res.json()
+            if (data?.triage) aiResult = data.triage
+          }
         } catch {
-          analisis = { raw: outputText }
+          // offline atau backend sedang sibuk, fallback ke mesin deterministik lokal
         }
 
-        analisis.dibuatPada = new Date().toISOString()
-        analisis.engineSource = 'Langflow MCP REST API'
+        if (!aiResult) {
+          aiResult = calculateDeterministicTriage(target)
+        }
+
+        // Pertahankan timestamp awal jika ada
+        if (target.analisisAI?.dibuatPada) {
+          aiResult.dibuatPada = target.analisisAI.dibuatPada
+        }
+        aiResult.diperbaruiPada = new Date().toISOString()
+
+        await new Promise((r) => setTimeout(r, 300))
 
         setLaporan((prev) =>
-          prev.map((l) => (l.id === id ? { ...l, analisisAI: analisis } : l))
+          prev.map((l) => (l.id === id ? { ...l, analisisAI: aiResult } : l))
         )
-        if (analisis.prioritas === 'kritis') {
+        if (aiResult.prioritas === 'kritis') {
           setStats((prev) => ({ ...prev, prioritasKritis: prev.prioritasKritis + 1 }))
         }
         playSuccessSound()
-        showNotif(`Analisis AI dari Langflow selesai dimuat untuk laporan ${id}.`)
+        showNotif(`Analisis Triase BNPB diperbarui: Skor ${aiResult.skor}/100 (${aiResult.prioritas.toUpperCase()}) - Deterministik 100%`)
       } catch (err) {
-        
-        console.warn('Langflow unreachable, switching to SalingJaga Autonomous Engine:', err.message)
-        const fallbackAnalisis = generateAutonomousAiTriage(target)
-
-        await new Promise((r) => setTimeout(r, 600))
-
-        setLaporan((prev) =>
-          prev.map((l) => (l.id === id ? { ...l, analisisAI: fallbackAnalisis } : l))
-        )
-        if (fallbackAnalisis.prioritas === 'kritis') {
-          setStats((prev) => ({ ...prev, prioritasKritis: prev.prioritasKritis + 1 }))
-        }
-        playSuccessSound()
-        showNotif(`Analisis AI Terpadu selesai dimuat (Triage Score: ${fallbackAnalisis.skor}/100).`)
+        console.error('Triage error:', err)
+        setAnalysisError(err.message)
       } finally {
         setLoadingAnalysis(false)
       }
@@ -752,7 +751,7 @@ export function AppProvider({ children }) {
 
     try {
       const vid = 'saksi-' + (localStorage.getItem('wargaId') || Math.random().toString(36).slice(2, 8))
-      fetch('http://localhost:3001/api/vote-laporan', {
+      fetch(`${API_BASE}/vote-laporan`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -774,6 +773,22 @@ export function AppProvider({ children }) {
       const alert = peringatanList.find((p) => p.id === ewsId)
       if (!alert) return
 
+      try {
+        fetch(`${API_BASE}/ews/broadcast`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: alert.id,
+            judul: alert.judul || alert.jenis || 'Peringatan Dini Bencana',
+            pesan: alert.pesan || alert.deskripsi || 'Harap waspada dan ikuti arahan evakuasi.',
+            wilayahSasaran: alert.wilayah || 'Radius 3 km Titik Bencana',
+            tingkatBahaya: alert.level || 'Siaga 1',
+            aktor: `BPBD ${bpbdWilayah || 'Daerah'}`,
+            clientId: CLIENT_SESSION_ID,
+          }),
+        }).catch(() => {})
+      } catch {}
+
       playAlertSiren()
       confetti({ particleCount: 50, spread: 60, origin: { y: 0.4 } })
       showNotif(
@@ -781,7 +796,7 @@ export function AppProvider({ children }) {
         'warning'
       )
     },
-    [peringatanList, showNotif]
+    [bpbdWilayah, peringatanList, showNotif]
   )
 
   const simulasiBencanaBaru = useCallback(() => {
@@ -832,6 +847,13 @@ export function AppProvider({ children }) {
       }
       setEwsHistory((prev) => [newEws, ...prev])
       catatAktivitas('ews_disiarkan', `Menyiarkan ${newEws.judul} ke sasaran: ${newEws.wilayahSasaran}`)
+      try {
+        fetch(`${API_BASE}/ews/broadcast`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...newEws, clientId: CLIENT_SESSION_ID }),
+        }).catch(() => {})
+      } catch {}
       playAlertSiren()
       confetti({ particleCount: 50, spread: 60, origin: { y: 0.4 } })
       showNotif(`📡 EWS berhasil disiarkan ke ${newEws.wilayahSasaran}!`, 'warning')
@@ -848,23 +870,76 @@ export function AppProvider({ children }) {
     loadStorage('salingjaga_bnpb_aktivitas', initialAktivitasBNPB)
   )
 
-  // Helper sinkronisasi ke backend server (port 3001)
+  // Guard anti-echo agar update yang berasal dari server (SSE / initial fetch) tidak memantulkan POST balik
+  const isApplyingRemoteSyncRef = useRef(false)
+  const userRoleRef = useRef(userRole)
+  useEffect(() => {
+    userRoleRef.current = userRole
+  }, [userRole])
+
+  // Helper sinkronisasi ke backend server
   const syncToBackend = (type, payload) => {
+    if (isApplyingRemoteSyncRef.current) return
     try {
-      fetch('http://localhost:3001/api/national/sync', {
+      fetch(`${API_BASE}/national/sync`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type, payload }),
+        body: JSON.stringify({ type, payload, clientId: CLIENT_SESSION_ID }),
       }).catch(() => {})
     } catch (e) {}
   }
 
+  // Helper penggabungan cerdas laporan server (menambahkan yang baru + menyinkronkan perubahan status verifikasi)
+  const mergeServerReports = useCallback((serverReports) => {
+    if (!Array.isArray(serverReports) || serverReports.length === 0) return
+    setLaporan((prev) => {
+      const serverMap = new Map(serverReports.filter((r) => r && r.id).map((r) => [r.id, r]))
+      let changed = false
+
+      const updatedExisting = prev.map((item) => {
+        const srv = serverMap.get(item.id)
+        if (!srv) return item
+        serverMap.delete(item.id)
+        if (
+          srv.status !== item.status ||
+          Boolean(srv.isVerified) !== Boolean(item.isVerified) ||
+          (srv.statusVerifikasi && srv.statusVerifikasi !== item.statusVerifikasi)
+        ) {
+          changed = true
+          return {
+            ...item,
+            status: srv.status || item.status,
+            isVerified: Boolean(srv.isVerified),
+            statusVerifikasi: srv.statusVerifikasi || item.statusVerifikasi,
+          }
+        }
+        return item
+      })
+
+      const brandNew = Array.from(serverMap.values())
+      if (brandNew.length > 0) changed = true
+      return changed ? [...brandNew, ...updatedExisting] : prev
+    })
+  }, [])
+
   // Load awal dari backend jika tersedia (multi-device / cross-tab sync)
   useEffect(() => {
-    fetch('http://localhost:3001/api/national/state')
+    // 1. Fetch sinkronisasi laporan darurat lapangan
+    fetch(`${API_BASE}/laporan-darurat`)
+      .then((res) => res.json())
+      .then((res) => {
+        if (res && res.reports && Array.isArray(res.reports) && res.reports.length > 0) {
+          mergeServerReports(res.reports)
+        }
+      })
+      .catch(() => {})
+
+    // 2. Fetch state komando nasional BNPB
+    fetch(`${API_BASE}/national/state`)
       .then((res) => res.json())
       .then((res) => {
         if (res && res.success && res.data) {
+          isApplyingRemoteSyncRef.current = true
           if (Array.isArray(res.data.wilayah) && res.data.wilayah.length) setWilayahNasionalList(res.data.wilayah)
           if (Array.isArray(res.data.permintaan) && res.data.permintaan.length) setPermintaanDukunganList(res.data.permintaan)
           if (Array.isArray(res.data.distribusi) && res.data.distribusi.length) setDistribusiNasionalList(res.data.distribusi)
@@ -873,9 +948,231 @@ export function AppProvider({ children }) {
           if (Array.isArray(res.data.aktivitas) && res.data.aktivitas.length) setAktivitasBNPB(res.data.aktivitas)
           if (Array.isArray(res.data.akunBpbd) && res.data.akunBpbd.length) setAkunBpbdList(res.data.akunBpbd)
           if (Array.isArray(res.data.auditAdmin) && res.data.auditAdmin.length) setAuditAdministrasiList(res.data.auditAdmin)
+          setTimeout(() => {
+            isApplyingRemoteSyncRef.current = false
+          }, 120)
         }
       })
       .catch(() => {})
+  }, [mergeServerReports])
+
+  // Fungsi sinkronisasi nyata ke backend server (Dipanggil oleh tombol manual refresh BPBD)
+  const refreshDataLapangan = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE}/laporan-darurat`, { signal: AbortSignal.timeout(4000) })
+      const data = await res.json()
+      if (data && data.reports && Array.isArray(data.reports)) {
+        mergeServerReports(data.reports)
+      }
+      return { success: true, count: data?.reports?.length || 0 }
+    } catch (e) {
+      return { success: false, error: e.message }
+    }
+  }, [mergeServerReports])
+
+  // Fungsi sinkronisasi nyata ke backend server (Dipanggil oleh tombol manual refresh BNPB & SSE)
+  const refreshDataNasional = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE}/national/state`, { signal: AbortSignal.timeout(4000) })
+      const data = await res.json()
+      if (data && data.success && data.data) {
+        isApplyingRemoteSyncRef.current = true
+        if (Array.isArray(data.data.wilayah) && data.data.wilayah.length) setWilayahNasionalList(data.data.wilayah)
+        if (Array.isArray(data.data.permintaan) && data.data.permintaan.length) setPermintaanDukunganList(data.data.permintaan)
+        if (Array.isArray(data.data.distribusi) && data.data.distribusi.length) setDistribusiNasionalList(data.data.distribusi)
+        if (Array.isArray(data.data.ews) && data.data.ews.length) setRiwayatEwsNasionalList(data.data.ews)
+        if (data.data.keluarga && data.data.keluarga.agregatNasional) setKeluargaLintasDaerahData(data.data.keluarga)
+        if (Array.isArray(data.data.aktivitas) && data.data.aktivitas.length) setAktivitasBNPB(data.data.aktivitas)
+        if (Array.isArray(data.data.akunBpbd) && data.data.akunBpbd.length) setAkunBpbdList(data.data.akunBpbd)
+        if (Array.isArray(data.data.auditAdmin) && data.data.auditAdmin.length) setAuditAdministrasiList(data.data.auditAdmin)
+        setTimeout(() => {
+          isApplyingRemoteSyncRef.current = false
+        }, 120)
+      }
+      return { success: true }
+    } catch (e) {
+      return { success: false, error: e.message }
+    }
+  }, [])
+
+  // REAL-TIME CROSS-DEVICE PUSH LISTENER (Server-Sent Events / SSE)
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof EventSource === 'undefined') return
+
+    let es = null
+    let nationalDebounceTimer = null
+
+    try {
+      es = new EventSource(`${API_BASE}/events/stream`)
+
+      es.addEventListener('report_created', (evt) => {
+        try {
+          const payload = JSON.parse(evt.data || '{}')
+          if (payload.clientId === CLIENT_SESSION_ID || !payload.report) return
+          mergeServerReports([payload.report])
+          if (userRoleRef.current === 'petugas') {
+            showNotif(
+              `📡 Laporan Darurat Baru masuk: ${payload.report.jenis || 'Bencana'} di ${payload.report.lokasi || 'Lapangan'}`,
+              'warning'
+            )
+          }
+        } catch {}
+      })
+
+      es.addEventListener('report_updated', (evt) => {
+        try {
+          const payload = JSON.parse(evt.data || '{}')
+          if (payload.clientId === CLIENT_SESSION_ID || !payload.id) return
+
+          setLaporan((prev) =>
+            prev.map((l) =>
+              l.id === payload.id
+                ? {
+                    ...l,
+                    status: payload.status || l.status,
+                    isVerified: Boolean(payload.isVerified),
+                    statusVerifikasi: payload.statusVerifikasi || l.statusVerifikasi,
+                  }
+                : l
+            )
+          )
+
+          // Perbarui juga riwayat laporan warga di localStorage bila ID cocok
+          const saved = localStorage.getItem('salingjaga_my_disaster_reports')
+          if (saved) {
+            const parsed = JSON.parse(saved)
+            let changed = false
+            const nextList = parsed.map((r) => {
+              if (r.id === payload.id) {
+                changed = true
+                return {
+                  ...r,
+                  status: payload.status || r.status,
+                  isVerified: Boolean(payload.isVerified),
+                  statusVerifikasi: payload.statusVerifikasi || r.statusVerifikasi,
+                }
+              }
+              return r
+            })
+            if (changed) {
+              localStorage.setItem('salingjaga_my_disaster_reports', JSON.stringify(nextList))
+              window.dispatchEvent(new Event('salingjaga_data_updated'))
+              showNotif(`✅ Status laporan #${payload.id} diperbarui Posko BPBD menjadi: ${payload.status}`, 'success')
+            }
+          }
+        } catch {}
+      })
+
+      es.addEventListener('ews_broadcast', (evt) => {
+        try {
+          const payload = JSON.parse(evt.data || '{}')
+          if (payload.clientId === CLIENT_SESSION_ID) return
+
+          setEwsHistory((prev) => {
+            if (prev.some((item) => item.id === payload.id)) return prev
+            return [
+              {
+                id: payload.id || `EWS-LIVE-${Date.now()}`,
+                judul: payload.judul || 'Peringatan Dini Darurat',
+                pesan: payload.pesan || '',
+                wilayahSasaran: payload.wilayahSasaran || 'Wilayah Terdampak',
+                tingkatBahaya: payload.tingkatBahaya || 'Siaga 1',
+                waktuKirim: payload.waktuKirim || 'Baru saja',
+                tanggal: 'Hari ini',
+                aktor: payload.aktor || 'Pusdalops BPBD / BNPB',
+                status: 'Diterima Live',
+              },
+              ...prev,
+            ]
+          })
+
+          setPeringatanList((prev) => {
+            if (prev.some((item) => item.id === payload.id)) return prev
+            return [
+              {
+                id: payload.id || `EWS-LIVE-${Date.now()}`,
+                judul: payload.judul || 'Peringatan Dini Darurat',
+                jenis: payload.judul || 'Peringatan Dini Darurat',
+                wilayah: payload.wilayahSasaran || 'Wilayah Terdampak',
+                level: payload.tingkatBahaya || 'AWAS',
+                pesan: payload.pesan || '',
+                deskripsi: payload.pesan || '',
+                waktu: payload.waktuKirim || 'Baru saja',
+                sumber: payload.aktor || 'Pusdalops BPBD / BNPB',
+              },
+              ...prev,
+            ]
+          })
+
+          playAlertSiren()
+          showNotif(
+            `🚨 [${payload.tingkatBahaya || 'PERINGATAN DINI'}] ${payload.judul}: ${payload.pesan}`,
+            'warning'
+          )
+        } catch {}
+      })
+
+      es.addEventListener('national_updated', (evt) => {
+        try {
+          const payload = JSON.parse(evt.data || '{}')
+          if (payload.clientId === CLIENT_SESSION_ID) return
+          if (nationalDebounceTimer) clearTimeout(nationalDebounceTimer)
+          nationalDebounceTimer = setTimeout(() => {
+            refreshDataNasional().catch(() => {})
+          }, 350)
+        } catch {}
+      })
+
+      es.addEventListener('family_updated', (evt) => {
+        try {
+          const payload = JSON.parse(evt.data || '{}')
+          if (payload.clientId === CLIENT_SESSION_ID) return
+          window.dispatchEvent(new Event('salingjaga_family_updated'))
+          window.dispatchEvent(new CustomEvent('salingjaga_family_sse_update', { detail: payload }))
+        } catch {}
+      })
+    } catch {
+      // EventSource akan fallback mulus apabila backend sedang offline
+    }
+
+    return () => {
+      if (nationalDebounceTimer) clearTimeout(nationalDebounceTimer)
+      if (es) es.close()
+    }
+  }, [mergeServerReports, refreshDataNasional, showNotif])
+
+  // Auto-sync Lapangan Laporan to localStorage
+  useEffect(() => {
+    saveStorage('salingjaga_laporan', laporan)
+  }, [laporan])
+
+  // Cross-tab and live sync with citizen disaster reports
+  useEffect(() => {
+    const syncLocalReports = () => {
+      try {
+        const myReports = loadStorage('salingjaga_my_disaster_reports', [])
+        if (Array.isArray(myReports) && myReports.length > 0) {
+          setLaporan((prev) => {
+            let updated = false
+            const map = new Map(prev.map((l) => [l.id, l]))
+            for (const rep of myReports) {
+              if (!map.has(rep.id)) {
+                map.set(rep.id, rep)
+                updated = true
+              }
+            }
+            return updated ? Array.from(map.values()) : prev
+          })
+        }
+      } catch {}
+    }
+
+    window.addEventListener('salingjaga_data_updated', syncLocalReports)
+    window.addEventListener('storage', syncLocalReports)
+    return () => {
+      window.removeEventListener('salingjaga_data_updated', syncLocalReports)
+      window.removeEventListener('storage', syncLocalReports)
+    }
   }, [])
 
   // Auto-sync National States to localStorage & Backend Server
@@ -969,6 +1266,218 @@ export function AppProvider({ children }) {
       return newReq
     },
     [catatAktivitasBNPB, showNotif]
+  )
+
+  const tambahBencanaNasional = useCallback(
+    (bencanaBaru) => {
+      const newId = bencanaBaru.id || `WIL-${Date.now().toString().slice(-4)}`
+      const targetProvinsi = bencanaBaru.provinsi || 'Indonesia'
+      const targetNama = bencanaBaru.nama || bencanaBaru.lokasi || 'Wilayah Deklarasi Bencana'
+
+      const newWilayah = {
+        id: newId,
+        nama: targetNama,
+        provinsi: targetProvinsi,
+        lat: Number(bencanaBaru.lat) || -6.2088,
+        lng: Number(bencanaBaru.lng) || 106.8456,
+        status: STATUS_WILAYAH_NASIONAL.TANGGAP_DARURAT,
+        keparahan: TINGKAT_KEPARAHAN.KRITIS,
+        skorUrgensi: 92,
+        rank: wilayahNasionalList.length + 1,
+        kejadianAktif: 1,
+        jenisBencana: bencanaBaru.jenis || 'Bencana Alam Darurat',
+        wargaTerdampak: Number(bencanaBaru.jumlahWarga) || 120,
+        wargaMengungsi: Math.round((Number(bencanaBaru.jumlahWarga) || 120) * 0.4),
+        korbanLuka: Number(bencanaBaru.korbanLuka) || 0,
+        korbanJiwa: Number(bencanaBaru.korbanJiwa) || 0,
+        butuhEskalasi: true,
+        alasanPrioritas: bencanaBaru.kondisi || 'Deklarasi status darurat bencana resmi oleh Pusdalops BNPB Pusat.',
+        kebutuhanUtama: bencanaBaru.kebutuhan || 'Bantuan logistik darurat, tenda evakuasi keluarga, dan personel SAR gabungan.',
+        responsBPBD: 'Koordinasi Operasi Gabungan BNPB & BPBD Siaga Penuh',
+        hotlineBPBD: '117 (Sentra Komando Krisis BNPB Pusat)',
+        kapasitas: {
+          timTersedia: 4,
+          timDikerahkan: 12,
+          stokLogistikPersen: 45,
+          poskoTerisi: Math.round((Number(bencanaBaru.jumlahWarga) || 120) * 0.4),
+          poskoKapasitas: Math.round((Number(bencanaBaru.jumlahWarga) || 120) * 0.7) + 50,
+          faskesStatus: 'Siaga 1',
+        },
+      }
+
+      setWilayahNasionalList((prev) => [newWilayah, ...prev])
+
+      catatAktivitasBNPB(
+        'status_wilayah',
+        'Deklarasi Bencana Resmi',
+        `Mendeklarasikan status darurat nasional baru: ${newWilayah.jenisBencana} di ${newWilayah.nama} (${newWilayah.provinsi}). Estimasi warga terdampak: ${newWilayah.wargaTerdampak} jiwa.`,
+        targetProvinsi,
+        'Pusdalops BNPB Pusat'
+      )
+
+      if (showNotif) {
+        showNotif(`🏛️ Kejadian bencana ${newWilayah.nama} resmi dideklarasikan dan disematkan ke Peta Situasi BNPB.`, 'success')
+      }
+      return newWilayah
+    },
+    [catatAktivitasBNPB, showNotif, wilayahNasionalList.length]
+  )
+
+  const updateStatusWilayah = useCallback((statusBaru, meta = {}) => {
+    setStatusWilayah(statusBaru)
+    const alasanText = meta.alasan ? ` (Alasan: ${meta.alasan})` : ''
+    const petugasText = meta.petugas ? ` [Oleh: ${meta.petugas}]` : ''
+    catatAktivitas(
+      'status_diubah',
+      `Mengubah Status Operasional Wilayah Kota ${bpbdWilayah || 'Tangerang'} menjadi ${statusBaru}${alasanText}${petugasText}`
+    )
+
+    // Sinkronisasi status yurisdiksi daerah ke peta & agregat BNPB Nasional
+    const wilayahClean = (bpbdWilayah || 'Tangerang').toLowerCase()
+    setWilayahNasionalList((prev) =>
+      prev.map((w) => {
+        if (w.id.toLowerCase().includes(wilayahClean) || w.nama.toLowerCase().includes(wilayahClean)) {
+          return {
+            ...w,
+            status: statusBaru === 'Tanggap Darurat' ? STATUS_WILAYAH_NASIONAL.TANGGAP_DARURAT : (statusBaru === 'Siaga' ? STATUS_WILAYAH_NASIONAL.SIAGA : STATUS_WILAYAH_NASIONAL.NORMAL),
+            butuhEskalasi: statusBaru === 'Tanggap Darurat',
+            keparahan: statusBaru === 'Tanggap Darurat' ? TINGKAT_KEPARAHAN.KRITIS : (statusBaru === 'Siaga' ? TINGKAT_KEPARAHAN.TINGGI : TINGKAT_KEPARAHAN.SEDANG),
+          }
+        }
+        return w
+      })
+    )
+
+    catatAktivitasBNPB(
+      'status_wilayah',
+      'Status Wilayah Diperbarui',
+      `BPBD ${bpbdWilayah || 'Tangerang'} memperbarui status operasional daerah menjadi ${statusBaru}${alasanText}`,
+      bpbdWilayah || 'Tangerang',
+      meta.petugas || 'Pusdalops BPBD Daerah'
+    )
+
+    if (meta.mintaDukunganBnpb) {
+      ajukanPermintaanDukunganBaru({
+        wilayahId: 'WIL-TANGERANG',
+        wilayahNama: `Kota ${bpbdWilayah || 'Tangerang'}`,
+        provinsi: 'Banten',
+        kategori: 'Peralatan & Armada Evakuasi',
+        urgensi: 'kritis',
+        rincian: 'Dukungan armada evakuasi perahu karet fiber, pompa mobile, dan logistik darurat tambahan.',
+        alasanKhusus: meta.alasan || 'Eskalasi status ke Tanggap Darurat oleh BPBD Daerah.',
+        diajukanOleh: meta.petugas || `Pusdalops BPBD Kota ${bpbdWilayah || 'Tangerang'}`
+      })
+    }
+
+    showNotif(
+      `Status Wilayah diperbarui: ${statusBaru}${meta.mintaDukunganBnpb ? ' (Permintaan bantuan telah diteruskan ke BNPB Pusat)' : ''}`,
+      statusBaru === 'Tanggap Darurat' ? 'warning' : 'success'
+    )
+  }, [bpbdWilayah, catatAktivitas, catatAktivitasBNPB, ajukanPermintaanDukunganBaru, showNotif])
+
+  // SINKRONISASI DINAMIS DUA ARAH: Update wilayah Tangerang di BNPB saat ada laporan / posko / status baru
+  useEffect(() => {
+    const rawWilayah = (bpbdWilayah || 'Tangerang').toLowerCase()
+    setWilayahNasionalList((prev) => {
+      let isChanged = false
+      const updated = prev.map((w) => {
+        if (w.id.toLowerCase().includes(rawWilayah) || w.nama.toLowerCase().includes(rawWilayah)) {
+          const activeReports = laporan.filter((l) => l.status !== 'Selesai')
+          const totalTerdampak = laporan.reduce(
+            (acc, curr) => acc + (Number(curr.jumlahWarga) || Number(curr.wargaTerdampak) || 0),
+            0
+          )
+          const totalMengungsi = poskoList.reduce((acc, p) => acc + (Number(p.terisi) || 0), 0)
+          const totalKapasitas = poskoList.reduce((acc, p) => acc + (Number(p.dayaTampung) || Number(p.kapasitas) || 0), 0)
+          const totalLuka = laporan.reduce((acc, curr) => acc + (Number(curr.korbanLuka) || 0), 0)
+
+          const targetStatus = statusWilayah === 'Tanggap Darurat'
+            ? STATUS_WILAYAH_NASIONAL.TANGGAP_DARURAT
+            : (statusWilayah === 'Siaga' ? STATUS_WILAYAH_NASIONAL.SIAGA : STATUS_WILAYAH_NASIONAL.NORMAL)
+          const targetKeparahan = statusWilayah === 'Tanggap Darurat'
+            ? TINGKAT_KEPARAHAN.KRITIS
+            : (statusWilayah === 'Siaga' ? TINGKAT_KEPARAHAN.TINGGI : TINGKAT_KEPARAHAN.SEDANG)
+
+          const hasPendingReq = permintaanDukunganList.some(
+            (r) => (r.wilayahId === w.id || (r.wilayahNama && r.wilayahNama.toLowerCase().includes(rawWilayah))) && r.status === 'Menunggu Persetujuan'
+          )
+          const targetButuhEskalasi = statusWilayah === 'Tanggap Darurat' || hasPendingReq
+
+          if (
+            w.kejadianAktif !== activeReports.length ||
+            w.wargaTerdampak !== totalTerdampak ||
+            w.wargaMengungsi !== totalMengungsi ||
+            w.status !== targetStatus ||
+            w.butuhEskalasi !== targetButuhEskalasi ||
+            w.keparahan !== targetKeparahan
+          ) {
+            isChanged = true
+            return {
+              ...w,
+              status: targetStatus,
+              keparahan: targetKeparahan,
+              kejadianAktif: activeReports.length,
+              wargaTerdampak: totalTerdampak,
+              wargaMengungsi: totalMengungsi,
+              korbanLuka: totalLuka,
+              butuhEskalasi: targetButuhEskalasi,
+              kapasitas: {
+                ...w.kapasitas,
+                poskoTerisi: totalMengungsi,
+                poskoKapasitas: totalKapasitas || w.kapasitas?.poskoKapasitas || 650,
+              },
+            }
+          }
+        }
+        return w
+      })
+      return isChanged ? updated : prev
+    })
+  }, [laporan, poskoList, statusWilayah, bpbdWilayah, permintaanDukunganList])
+
+  const kirimSitRepKeBNPB = useCallback(
+    (sitRepData) => {
+      const {
+        totalLaporan = 0,
+        laporanAktif = 0,
+        totalJiwaTerdampak = 0,
+        totalMengungsi = 0,
+        petugas = 'Pusdalops BPBD Kota Tangerang',
+        catatanKhusus = '',
+      } = sitRepData
+
+      catatAktivitasBNPB(
+        'sitrep_diterima',
+        'SitRep Harian Diterima',
+        `Pusdalops BPBD Kota ${bpbdWilayah || 'Tangerang'} mengirimkan SitRep resmi: ${totalLaporan} Kejadian Terlapor (${laporanAktif} aktif), ${totalJiwaTerdampak.toLocaleString('id-ID')} Jiwa Terdampak, ${totalMengungsi} Warga di Posko. Arahan: "${catatanKhusus || 'Standar operasional siaga.'}"`,
+        `Kota ${bpbdWilayah || 'Tangerang'}`,
+        petugas
+      )
+
+      catatAktivitas(
+        'ringkasan_dibuat',
+        `Mengirimkan Laporan Situasi Harian (SitRep) resmi ke PUSDALOPS BNPB Pusat (Graha BNPB Jakarta)`
+      )
+
+      const rawWilayah = (bpbdWilayah || 'Tangerang').toLowerCase()
+      setWilayahNasionalList((prev) =>
+        prev.map((w) => {
+          if (w.id.toLowerCase().includes(rawWilayah) || w.nama.toLowerCase().includes(rawWilayah)) {
+            return {
+              ...w,
+              kejadianAktif: laporanAktif,
+              wargaTerdampak: totalJiwaTerdampak,
+              wargaMengungsi: totalMengungsi,
+              alasanPrioritas: catatanKhusus || w.alasanPrioritas,
+            }
+          }
+          return w
+        })
+      )
+
+      showNotif('📡 SitRep resmi berhasil disiarkan & diarsipkan di Pusat Komando BNPB Pusat!', 'success')
+    },
+    [bpbdWilayah, catatAktivitasBNPB, catatAktivitas, showNotif]
   )
 
   const resetDataNasionalDefault = useCallback(() => {
@@ -1101,11 +1610,19 @@ export function AppProvider({ children }) {
           targetDist.tujuan,
           operator
         )
+
+        // SINKRONISASI KE BPBD LOKAL
+        if (catatAktivitas) {
+          catatAktivitas(
+            'logistik_disalurkan',
+            `Penerimaan Bantuan BNPB Pusat: "${targetDist.namaBantuan}" telah tiba di ${poskoPenerima} dan siap digunakan penanganan bencana.`
+          )
+        }
       }
 
       showNotif('✅ Bantuan nasional telah diverifikasi tiba di posko BPBD daerah sasaran & status permintaan tersinkronisasi.', 'success')
     },
-    [catatAktivitasBNPB, showNotif]
+    [catatAktivitasBNPB, catatAktivitas, showNotif]
   )
 
   const rekonsiliasiKasusLintasDaerah = useCallback(
@@ -1268,6 +1785,23 @@ export function AppProvider({ children }) {
       }
 
       setRiwayatEwsNasionalList((prev) => [newBroadcast, ...prev])
+
+      try {
+        fetch(`${API_BASE}/ews/broadcast`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: newBroadcast.id,
+            judul: newBroadcast.jenis,
+            pesan: newBroadcast.pesan,
+            wilayahSasaran: targets.join(', '),
+            tingkatBahaya: newBroadcast.level,
+            aktor: operator,
+            waktuKirim: newBroadcast.waktu,
+            clientId: CLIENT_SESSION_ID,
+          }),
+        }).catch(() => {})
+      } catch {}
 
       catatAktivitasBNPB(
         'siaran_ews',
@@ -2526,6 +3060,8 @@ export function AppProvider({ children }) {
         analysisError,
         showForm,
         setShowForm,
+        isEmergencyCameraOpen,
+        setIsEmergencyCameraOpen,
         notification,
         isAuthenticated,
         setIsAuthenticated,
@@ -2552,8 +3088,13 @@ export function AppProvider({ children }) {
         donationTargetItem,
         setDonationTargetItem,
         tambahLaporan,
+        setLaporan,
+        refreshDataLapangan,
+        refreshDataNasional,
         ubahStatusLaporan,
         analisisAI,
+        calculateAutonomousAiTriage: calculateDeterministicTriage,
+        generateAutonomousAiTriage,
         dispatchRelawan,
         donasiLogistik,
         konfirmasiDonasi,
@@ -2576,6 +3117,9 @@ export function AppProvider({ children }) {
         setNationalActiveTab,
         isNationalSitRepOpen,
         setIsNationalSitRepOpen,
+        kirimSitRepKeBNPB,
+        ajukanPermintaanDukunganBaru,
+        tambahBencanaNasional,
         setujuiPermintaanDukungan,
         tandaiBantuanTiba,
         rekonsiliasiKasusLintasDaerah,

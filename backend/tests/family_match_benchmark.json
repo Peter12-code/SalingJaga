@@ -1,0 +1,463 @@
+[
+  {
+    "id": "FM-01",
+    "caseTitle": "Sri Wahyuni vs Bu Yuni (Lansia Ciledug, Daster Batik Ungu)",
+    "groundTruthMatch": true,
+    "report": {
+      "fullName": "Sri Wahyuni",
+      "nickname": "Bu Yuni",
+      "age": "Sekitar 60 tahun",
+      "origin": "Ciledug Indah, Tangerang",
+      "lastKnownLocation": "Komplek Ciledug Indah RW 06",
+      "lastClothing": "Daster batik ungu bunga-bunga",
+      "notes": "Terpisah saat perahu evakuasi merapat di tanggul Angke. Agak pikun."
+    },
+    "candidate": {
+      "name": "Yuni",
+      "nickname": "Bu Yuni",
+      "ageEstimate": "Sekitar 65 tahun",
+      "origin": "Ciledug Indah, Tangerang",
+      "pickupLocation": "Evakuasi Ciledug Indah RW 06",
+      "clothing": "Daster batik ungu motif bunga",
+      "notes": "Agak linglung, lansia hipertensi"
+    }
+  },
+  {
+    "id": "FM-02",
+    "caseTitle": "Budi Santoso vs Budi (Penyintas Periuk, Kaos Hitam Jeans)",
+    "groundTruthMatch": true,
+    "report": {
+      "fullName": "Budi Santoso",
+      "nickname": "Budi",
+      "age": "32 tahun",
+      "origin": "Periuk Jaya, Tangerang",
+      "lastKnownLocation": "Pintu Air Kali Ledug Periuk",
+      "lastClothing": "Kaos hitam celana jeans pendek",
+      "notes": "Membantu warga membendung air saat tanggul rembes."
+    },
+    "candidate": {
+      "name": "Budi Santoso",
+      "nickname": "Budi",
+      "ageEstimate": "32 tahun",
+      "origin": "Periuk Jaya, Tangerang",
+      "pickupLocation": "Tanggul Kali Ledug Periuk",
+      "clothing": "Kaos hitam celana jeans pendek",
+      "notes": "Rumah terendam 1.8m"
+    }
+  },
+  {
+    "id": "FM-03",
+    "caseTitle": "Anisa vs Ica (Anak Hilang Kebakaran, Seragam Merah Putih)",
+    "groundTruthMatch": true,
+    "report": {
+      "fullName": "Anisa",
+      "nickname": "Ica",
+      "age": "8 tahun",
+      "origin": "Sukasari, Tangerang",
+      "lastKnownLocation": "Ruko Pasar Lama Sukasari",
+      "lastClothing": "Seragam sekolah merah putih SD",
+      "notes": "Terpisah dari ibu saat kebakaran ruko."
+    },
+    "candidate": {
+      "name": "Anisa",
+      "nickname": "Ica",
+      "ageEstimate": "8 tahun",
+      "origin": "Sukasari, Tangerang",
+      "pickupLocation": "Atap ruko Pasar Lama",
+      "clothing": "Seragam sekolah merah putih SD",
+      "notes": "Menangis mencari ibunya (Sri Wahyuni)"
+    }
+  },
+  {
+    "id": "FM-04",
+    "caseTitle": "Suparman vs Pak Parman (Lansia Asma, Sarung Peci)",
+    "groundTruthMatch": true,
+    "report": {
+      "fullName": "Suparman",
+      "nickname": "Pak Parman",
+      "age": "70 tahun",
+      "origin": "Ciledug Indah, Tangerang",
+      "lastKnownLocation": "Masjid Al-Ikhlas Ciledug",
+      "lastClothing": "Sarung kotak-kotak dan peci hitam",
+      "notes": "Sulit berjalan, mengidap asma butuh inhaler."
+    },
+    "candidate": {
+      "name": "Suparman",
+      "nickname": "Parman",
+      "ageEstimate": "70 tahun",
+      "origin": "Ciledug Indah, Tangerang",
+      "pickupLocation": "Evakuasi Ciledug Indah",
+      "clothing": "Sarung kotak-kotak dan peci hitam",
+      "notes": "Sakit asma, butuh inhaler"
+    }
+  },
+  {
+    "id": "FM-05",
+    "caseTitle": "Dewi Sartika vs Dewi (Penyintas Gempa Padang, Jaket Denim)",
+    "groundTruthMatch": true,
+    "report": {
+      "fullName": "Dewi Sartika",
+      "nickname": "Dewi",
+      "age": "28 tahun",
+      "origin": "Padang Barat, Sumatera Barat",
+      "lastKnownLocation": "Pantai Muaro Padang",
+      "lastClothing": "Jilbab cokelat, jaket denim biru",
+      "notes": "Penyintas gempa Padang pesisir pantai."
+    },
+    "candidate": {
+      "name": "Dewi Sartika",
+      "nickname": "Dewi",
+      "ageEstimate": "28 tahun",
+      "origin": "Padang Barat, Sumbar",
+      "pickupLocation": "Pantai Muaro Padang",
+      "clothing": "Jilbab cokelat, jaket denim biru",
+      "notes": "Penyintas gempa Padang"
+    }
+  },
+  {
+    "id": "FM-06",
+    "caseTitle": "Rina Kartika vs Rina (Karawaci, Kaos Putih Abu-abu)",
+    "groundTruthMatch": true,
+    "report": {
+      "fullName": "Rina Kartika",
+      "nickname": "Rina",
+      "age": "22 tahun",
+      "origin": "Karawaci, Tangerang",
+      "lastKnownLocation": "Bantaran Cisadane Karawaci",
+      "lastClothing": "Kaos putih celana panjang abu-abu",
+      "notes": "Mencari adik kandung setelah banjir bandang."
+    },
+    "candidate": {
+      "name": "Rina Kartika",
+      "nickname": "Rina",
+      "ageEstimate": "22 tahun",
+      "origin": "Karawaci, Tangerang",
+      "pickupLocation": "Bantaran Cisadane Karawaci",
+      "clothing": "Kaos putih celana panjang abu-abu",
+      "notes": "Butuh pakaian ganti dan selimut"
+    }
+  },
+  {
+    "id": "FM-07",
+    "caseTitle": "Agus Sutrisno vs Agus (Periuk Damai, Kaos Biru)",
+    "groundTruthMatch": true,
+    "report": {
+      "fullName": "Agus Sutrisno",
+      "nickname": "Pak Agus",
+      "age": "45 tahun",
+      "origin": "Periuk Damai, Tangerang",
+      "lastKnownLocation": "Pintu Air Periuk",
+      "lastClothing": "Kaos polo biru celana pendek",
+      "notes": "Terluka di bagian kaki saat evakuasi."
+    },
+    "candidate": {
+      "name": "Agus Sutrisno",
+      "nickname": "Agus",
+      "ageEstimate": "45 tahun",
+      "origin": "Periuk Damai, Tangerang",
+      "pickupLocation": "Pintu Air Periuk",
+      "clothing": "Kaos polo biru celana pendek",
+      "notes": "Kaki luka lecet kena paku pagar"
+    }
+  },
+  {
+    "id": "FM-08",
+    "caseTitle": "Siti Rahma vs Siti (Ciledug, Gamis Hijau Jilbab)",
+    "groundTruthMatch": true,
+    "report": {
+      "fullName": "Siti Rahma",
+      "nickname": "Ibu Siti",
+      "age": "52 tahun",
+      "origin": "Ciledug Indah, Tangerang",
+      "lastKnownLocation": "Masjid Al-Ikhlas Ciledug",
+      "lastClothing": "Gamis hijau dan jilbab instan",
+      "notes": "Terpisah dari rombongan pengajian saat banjir."
+    },
+    "candidate": {
+      "name": "Siti Rahma",
+      "nickname": "Siti",
+      "ageEstimate": "52 tahun",
+      "origin": "Ciledug Indah, Tangerang",
+      "pickupLocation": "Masjid Al-Ikhlas Ciledug",
+      "clothing": "Gamis hijau dan jilbab instan",
+      "notes": "Sehat, membantu dapur umum"
+    }
+  },
+  {
+    "id": "FM-09",
+    "caseTitle": "Joko Prabowo vs Joko (Pasar Baru, Kemeja Flanel Merah)",
+    "groundTruthMatch": true,
+    "report": {
+      "fullName": "Joko Prabowo",
+      "nickname": "Mas Joko",
+      "age": "38 tahun",
+      "origin": "Pasar Baru, Tangerang",
+      "lastKnownLocation": "Pasar Lama Tangerang",
+      "lastClothing": "Kemeja flanel merah kotak-kotak",
+      "notes": "Kios toko ludes terbakar ruko."
+    },
+    "candidate": {
+      "name": "Joko Prabowo",
+      "nickname": "Joko",
+      "ageEstimate": "38 tahun",
+      "origin": "Pasar Baru, Tangerang",
+      "pickupLocation": "Pasar Lama Tangerang",
+      "clothing": "Kemeja flanel merah kotak-kotak",
+      "notes": "Penyintas kebakaran ruko"
+    }
+  },
+  {
+    "id": "FM-10",
+    "caseTitle": "Bambang Irawan vs Bambang (Padang, Batik Cokelat)",
+    "groundTruthMatch": true,
+    "report": {
+      "fullName": "Bambang Irawan",
+      "nickname": "Pak Bambang",
+      "age": "60 tahun",
+      "origin": "Khatib Sulaiman, Padang",
+      "lastKnownLocation": "Pusat gempa Padang Barat",
+      "lastClothing": "Batik lengan panjang cokelat",
+      "notes": "Lengan kanan diperban karena runtuhan."
+    },
+    "candidate": {
+      "name": "Bambang Irawan",
+      "nickname": "Bambang",
+      "ageEstimate": "60 tahun",
+      "origin": "Khatib Sulaiman, Padang",
+      "pickupLocation": "Pusat gempa Padang Barat",
+      "clothing": "Batik lengan panjang cokelat",
+      "notes": "Luka jahitan di lengan"
+    }
+  },
+
+  {
+    "id": "FM-11",
+    "caseTitle": "Distraktor 1: Sri Mulyani (Solo, 45th) vs Bu Yuni (Ciledug, 65th)",
+    "groundTruthMatch": false,
+    "report": {
+      "fullName": "Sri Mulyani",
+      "nickname": "Mbak Sri",
+      "age": "45 tahun",
+      "origin": "Pasar Kliwon, Solo",
+      "lastKnownLocation": "Stasiun Solo Balapan",
+      "lastClothing": "Gamis kuning motif polkadot",
+      "notes": "Kunjungan kerja ke Pulau Jawa."
+    },
+    "candidate": {
+      "name": "Yuni",
+      "nickname": "Bu Yuni",
+      "ageEstimate": "Sekitar 65 tahun",
+      "origin": "Ciledug Indah, Tangerang",
+      "pickupLocation": "Evakuasi Ciledug Indah RW 06",
+      "clothing": "Daster batik ungu motif bunga",
+      "notes": "Agak linglung, lansia hipertensi"
+    }
+  },
+  {
+    "id": "FM-12",
+    "caseTitle": "Distraktor 2: Budi Darmawan (Surabaya, 54th) vs Budi Santoso (Periuk, 32th)",
+    "groundTruthMatch": false,
+    "report": {
+      "fullName": "Budi Darmawan",
+      "nickname": "Pak Budi",
+      "age": "54 tahun",
+      "origin": "Wonokromo, Surabaya",
+      "lastKnownLocation": "Terminal Joyoboyo",
+      "lastClothing": "Jas hujan ponco hijau botol",
+      "notes": "Pengemudi logistik antarkota."
+    },
+    "candidate": {
+      "name": "Budi Santoso",
+      "nickname": "Budi",
+      "ageEstimate": "32 tahun",
+      "origin": "Periuk Jaya, Tangerang",
+      "pickupLocation": "Tanggul Kali Ledug Periuk",
+      "clothing": "Kaos hitam celana jeans pendek",
+      "notes": "Rumah terendam 1.8m"
+    }
+  },
+  {
+    "id": "FM-13",
+    "caseTitle": "Distraktor 3: Anisa Maharani (Palembang, 24th) vs Ica (Sukasari, 8th)",
+    "groundTruthMatch": false,
+    "report": {
+      "fullName": "Anisa Maharani",
+      "nickname": "Nisa",
+      "age": "24 tahun",
+      "origin": "Ilir Barat, Palembang",
+      "lastKnownLocation": "Jembatan Ampera",
+      "lastClothing": "Blus blazer kantor warna tosca",
+      "notes": "Mahasiswi tingkat akhir."
+    },
+    "candidate": {
+      "name": "Anisa",
+      "nickname": "Ica",
+      "ageEstimate": "8 tahun",
+      "origin": "Sukasari, Tangerang",
+      "pickupLocation": "Atap ruko Pasar Lama",
+      "clothing": "Seragam sekolah merah putih SD",
+      "notes": "Menangis mencari ibunya (Sri Wahyuni)"
+    }
+  },
+  {
+    "id": "FM-14",
+    "caseTitle": "Distraktor 4: Suparmin (Brebes, 35th) vs Suparman (Ciledug, 70th)",
+    "groundTruthMatch": false,
+    "report": {
+      "fullName": "Suparmin",
+      "nickname": "Parmin",
+      "age": "35 tahun",
+      "origin": "Larangan, Brebes",
+      "lastKnownLocation": "Sawah Bawang Brebes",
+      "lastClothing": "Kaos caping tani robek",
+      "notes": "Petani bawang korban banjir rob sawah."
+    },
+    "candidate": {
+      "name": "Suparman",
+      "nickname": "Parman",
+      "ageEstimate": "70 tahun",
+      "origin": "Ciledug Indah, Tangerang",
+      "pickupLocation": "Evakuasi Ciledug Indah",
+      "clothing": "Sarung kotak-kotak dan peci hitam",
+      "notes": "Sakit asma, butuh inhaler"
+    }
+  },
+  {
+    "id": "FM-15",
+    "caseTitle": "Distraktor 5: Dewi Lestari (Bandung, 41th) vs Dewi Sartika (Padang, 28th)",
+    "groundTruthMatch": false,
+    "report": {
+      "fullName": "Dewi Lestari",
+      "nickname": "Dewi",
+      "age": "41 tahun",
+      "origin": "Dago, Bandung",
+      "lastKnownLocation": "Kawasan Wisata Lembang",
+      "lastClothing": "Sweater rajut krem celana kulot",
+      "notes": "Wisatawan keluarga saat cuaca ekstrem."
+    },
+    "candidate": {
+      "name": "Dewi Sartika",
+      "nickname": "Dewi",
+      "ageEstimate": "28 tahun",
+      "origin": "Padang Barat, Sumbar",
+      "pickupLocation": "Pantai Muaro Padang",
+      "clothing": "Jilbab cokelat, jaket denim biru",
+      "notes": "Penyintas gempa Padang"
+    }
+  },
+  {
+    "id": "FM-16",
+    "caseTitle": "Distraktor 6: Anton Wijaya (Malang, 30th) vs Joko Prabowo (Tangerang, 38th)",
+    "groundTruthMatch": false,
+    "report": {
+      "fullName": "Anton Wijaya",
+      "nickname": "Anton",
+      "age": "30 tahun",
+      "origin": "Klojen, Malang",
+      "lastKnownLocation": "Alun-Alun Kota Malang",
+      "lastClothing": "Jersey bola warna biru",
+      "notes": "Suporter sepakbola."
+    },
+    "candidate": {
+      "name": "Joko Prabowo",
+      "nickname": "Joko",
+      "ageEstimate": "38 tahun",
+      "origin": "Pasar Baru, Tangerang",
+      "pickupLocation": "Pasar Lama Tangerang",
+      "clothing": "Kemeja flanel merah kotak-kotak",
+      "notes": "Penyintas kebakaran ruko"
+    }
+  },
+  {
+    "id": "FM-17",
+    "caseTitle": "Distraktor 7: Siti Aminah (Kudus, 62th) vs Rina Kartika (Karawaci, 22th)",
+    "groundTruthMatch": false,
+    "report": {
+      "fullName": "Siti Aminah",
+      "nickname": "Mbah Siti",
+      "age": "62 tahun",
+      "origin": "Kota Kudus, Jawa Tengah",
+      "lastKnownLocation": "Menara Kudus",
+      "lastClothing": "Kebaya lurik cokelat tua",
+      "notes": "Penyintas banjir tanggul Kudus."
+    },
+    "candidate": {
+      "name": "Rina Kartika",
+      "nickname": "Rina",
+      "ageEstimate": "22 tahun",
+      "origin": "Karawaci, Tangerang",
+      "pickupLocation": "Bantaran Cisadane Karawaci",
+      "clothing": "Kaos putih celana panjang abu-abu",
+      "notes": "Butuh pakaian ganti dan selimut"
+    }
+  },
+  {
+    "id": "FM-18",
+    "caseTitle": "Distraktor 8: Hendra Gunawan (Medan, 39th) vs Agus Sutrisno (Periuk, 45th)",
+    "groundTruthMatch": false,
+    "report": {
+      "fullName": "Hendra Gunawan",
+      "nickname": "Hendra",
+      "age": "39 tahun",
+      "origin": "Medan Baru, Sumut",
+      "lastKnownLocation": "Pasar Petisah Medan",
+      "lastClothing": "Kemeja safari abu-abu",
+      "notes": "Pedagang kelontong."
+    },
+    "candidate": {
+      "name": "Agus Sutrisno",
+      "nickname": "Agus",
+      "ageEstimate": "45 tahun",
+      "origin": "Periuk Damai, Tangerang",
+      "pickupLocation": "Pintu Air Periuk",
+      "clothing": "Kaos polo biru celana pendek",
+      "notes": "Kaki luka lecet kena paku pagar"
+    }
+  },
+  {
+    "id": "FM-19",
+    "caseTitle": "Distraktor 9: Ahmad Zaki (Banjarmasin, 29th) vs Bambang Irawan (Padang, 60th)",
+    "groundTruthMatch": false,
+    "report": {
+      "fullName": "Ahmad Zaki",
+      "nickname": "Zaki",
+      "age": "29 tahun",
+      "origin": "Banjarmasin Barat, Kalsel",
+      "lastKnownLocation": "Pelabuhan Trisakti",
+      "lastClothing": "Rompi pelampung oranye",
+      "notes": "Awak kapal motor sungai."
+    },
+    "candidate": {
+      "name": "Bambang Irawan",
+      "nickname": "Bambang",
+      "ageEstimate": "60 tahun",
+      "origin": "Khatib Sulaiman, Padang",
+      "pickupLocation": "Pusat gempa Padang Barat",
+      "clothing": "Batik lengan panjang cokelat",
+      "notes": "Luka jahitan di lengan"
+    }
+  },
+  {
+    "id": "FM-20",
+    "caseTitle": "Distraktor 10: Ratna Sari (Medan, 58th) vs Lia Lestari (Samarinda, 31th)",
+    "groundTruthMatch": false,
+    "report": {
+      "fullName": "Ratna Sari",
+      "nickname": "Bu Ratna",
+      "age": "58 tahun",
+      "origin": "Medan Sunggal, Sumut",
+      "lastKnownLocation": "Masjid Al-Jihad Medan",
+      "lastClothing": "Gamis bordir warna merah marun",
+      "notes": "Lansia hipertensi."
+    },
+    "candidate": {
+      "name": "Lia Lestari",
+      "nickname": "Lia",
+      "ageEstimate": "31 tahun",
+      "origin": "Sungai Kunjang, Samarinda",
+      "pickupLocation": "Kawasan Karhutla Palaran",
+      "clothing": "Jaket parasut merah masker kain",
+      "notes": "Sesak napas karena asap karhutla"
+    }
+  }
+]

@@ -1,0 +1,282 @@
+/* ========================================================================== */
+/* CLOUDFLARE TURNSTILE 1-CLICK VERIFICATION WIDGET                           */
+/* ========================================================================== */
+
+.turnstile-outer-wrap {
+  margin: 12px 0 16px;
+  width: 100%;
+}
+
+.turnstile-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background: #fbfcfe;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 9px;
+  padding: 10px 14px;
+  min-height: 64px;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+  transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  outline: none;
+}
+
+.turnstile-card:hover {
+  background: #ffffff;
+  border-color: #94a3b8;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.turnstile-card:focus-visible {
+  border-color: #f97316;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2);
+}
+
+.turnstile-card.verified {
+  background: #ffffff;
+  border-color: #10b981;
+  cursor: default;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.1);
+}
+
+.turnstile-card.error {
+  border-color: #ef4444;
+  background: #fef2f2;
+}
+
+/* LEFT SIDE: CHECKBOX & TEXT */
+.turnstile-left-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+}
+
+.turnstile-checkbox-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.turnstile-empty-box {
+  width: 24px;
+  height: 24px;
+  border: 2px solid #94a3b8;
+  border-radius: 5px;
+  background: #ffffff;
+  transition: all 0.15s ease;
+}
+
+.turnstile-card:hover .turnstile-empty-box {
+  border-color: #3b82f6;
+  transform: scale(1.04);
+}
+
+/* TURNSTILE SPINNER ANIMATION */
+.turnstile-spinner {
+  width: 24px;
+  height: 24px;
+  border: 3px solid #e2e8f0;
+  border-top-color: #f97316;
+  border-right-color: #3b82f6;
+  border-radius: 50%;
+  animation: turnstileSpin 0.65s linear infinite;
+}
+
+@keyframes turnstileSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* SUCCESS CHECKMARK */
+.turnstile-success-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  background: #10b981;
+  color: #ffffff;
+  border-radius: 5px;
+  animation: turnstilePop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.35);
+}
+
+@keyframes turnstilePop {
+  0% { transform: scale(0.6); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* TEXT LABELS */
+.turnstile-text-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.turnstile-label {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1.25;
+}
+
+.turnstile-card.verified .turnstile-label {
+  color: #065f46;
+}
+
+.turnstile-sublabel {
+  font-size: 0.72rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.turnstile-card.verified .turnstile-sublabel {
+  color: #059669;
+}
+
+/* RIGHT SIDE: CLOUDFLARE BRANDING */
+.turnstile-brand-col {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 12px;
+  border-left: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+
+.turnstile-cf-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.turnstile-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.turnstile-brand-text strong {
+  font-size: 0.76rem;
+  color: #334155;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+}
+
+.turnstile-brand-text small {
+  font-size: 0.65rem;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+/* ERROR ALERT */
+.turnstile-error-alert {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  color: #b91c1c;
+  font-size: 0.76rem;
+  font-weight: 650;
+  animation: turnstileFadeIn 0.2s ease-out;
+}
+
+@keyframes turnstileFadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* RESPONSIVE DESIGN FOR MOBILE */
+@media (max-width: 480px) {
+  .turnstile-card {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .turnstile-label {
+    font-size: 0.8rem;
+  }
+
+  .turnstile-sublabel {
+    font-size: 0.68rem;
+  }
+
+  .turnstile-brand-col {
+    padding-left: 8px;
+  }
+
+  .turnstile-brand-text {
+    display: none; /* Keep clean on small phones, show iconic Cloudflare logo */
+  }
+}
+
+/* ========================================================================== */
+/* DARK THEME SUPPORT                                                         */
+/* ========================================================================== */
+[data-theme='dark'] .turnstile-card {
+  background: rgba(15, 28, 44, 0.7);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+[data-theme='dark'] .turnstile-card:hover {
+  background: rgba(20, 36, 56, 0.85);
+  border-color: rgba(249, 115, 22, 0.45);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme='dark'] .turnstile-card.verified {
+  background: rgba(15, 28, 44, 0.85);
+  border-color: rgba(16, 185, 129, 0.5);
+  box-shadow: 0 4px 20px rgba(16, 185, 129, 0.18);
+}
+
+[data-theme='dark'] .turnstile-card.error {
+  background: rgba(220, 38, 38, 0.15);
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+[data-theme='dark'] .turnstile-empty-box {
+  background: rgba(15, 23, 42, 0.6);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+[data-theme='dark'] .turnstile-label {
+  color: #f1f5f9;
+}
+
+[data-theme='dark'] .turnstile-sublabel {
+  color: #94a3b8;
+}
+
+[data-theme='dark'] .turnstile-brand-col {
+  border-left-color: rgba(255, 255, 255, 0.1);
+}
+
+[data-theme='dark'] .turnstile-brand-text strong {
+  color: #e2e8f0;
+}
+
+[data-theme='dark'] .turnstile-brand-text small {
+  color: #64748b;
+}
+
+[data-theme='dark'] .turnstile-error-alert {
+  background: rgba(220, 38, 38, 0.2);
+  border-color: rgba(220, 38, 38, 0.4);
+  color: #fca5a5;
+}
+

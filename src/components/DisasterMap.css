@@ -27,13 +27,27 @@
   right: 14px;
   z-index: 10;
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  gap: 8px;
   padding: 8px 12px;
   background: var(--surface);
   border-radius: 12px;
   box-shadow: var(--shadow-sm);
   border: 1px solid var(--border-subtle);
+}
+
+.map-toolbar-top-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.map-toolbar-scroll-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
   flex-wrap: wrap;
 }
 
@@ -582,84 +596,6 @@
   line-height: 1.45;
 }
 
-/* Validasi Komunitas di Popup Map */
-.map-popup-trust-row {
-  margin-bottom: 6px;
-}
-
-.popup-trust-tag {
-  display: inline-block;
-  font-size: 0.7rem;
-  font-weight: 800;
-  padding: 2px 8px;
-  border-radius: 6px;
-  line-height: 1.3;
-}
-
-.popup-trust-tag.tag-verified {
-  background: #dcfce7;
-  color: #15803d;
-  border: 1px solid #86efac;
-}
-
-.popup-trust-tag.tag-remote {
-  background: #fffbeb;
-  color: #b45309;
-  border: 1px solid #fde047;
-}
-
-.popup-trust-tag.tag-pending {
-  background: #f1f5f9;
-  color: #475569;
-  border: 1px solid #cbd5e1;
-}
-
-.map-popup-vote-actions {
-  display: flex;
-  gap: 6px;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--border-subtle);
-}
-
-.btn-popup-vote-btn {
-  flex: 1;
-  padding: 6px 8px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-}
-
-.btn-popup-vote-btn.vote-yes {
-  background: #ecfdf5;
-  color: #065f46;
-  border: 1px solid #a7f3d0;
-}
-
-.btn-popup-vote-btn.vote-yes:hover {
-  background: #10b981;
-  color: #ffffff;
-  border-color: #10b981;
-}
-
-.btn-popup-vote-btn.vote-no {
-  background: #fef2f2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
-}
-
-.btn-popup-vote-btn.vote-no:hover {
-  background: #ef4444;
-  color: #ffffff;
-  border-color: #ef4444;
-}
-
 .map-popup-actions {
   display: flex;
   gap: 8px;
@@ -1121,55 +1057,255 @@
 /* Responsiveness */
 @media (max-width: 768px) {
   .disaster-map-wrapper {
-    height: 520px;
+    height: clamp(380px, 56vh, 480px);
+    border-radius: 12px;
   }
   .map-toolbar-clean {
-    top: 10px;
-    left: 10px;
-    right: 10px;
+    top: 5px;
+    left: 5px;
+    right: 5px;
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
-    padding: 8px 10px;
+    gap: 4px;
+    padding: 4px 6px;
+    border-radius: 9px;
   }
-  .map-layer-pills-clean {
+  .map-toolbar-top-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+  }
+  .map-search-box-clean {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 3px 6px;
+    height: 28px;
+    gap: 4px;
+  }
+  .map-search-box-clean input {
+    font-size: 0.74rem;
+  }
+  .btn-search-go {
+    padding: 2px 7px;
+    font-size: 0.68rem;
+    height: 22px;
+  }
+  .btn-locate-clean {
+    flex-shrink: 0;
+    padding: 3px 8px;
+    font-size: 0.68rem;
+    height: 28px;
+    white-space: nowrap;
+    border-radius: 7px;
+  }
+  .map-toolbar-scroll-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
     overflow-x: auto;
-    flex-wrap: nowrap;
-    padding-bottom: 2px;
+    white-space: nowrap;
+    scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap;
+    padding-bottom: 1px;
   }
+  .map-toolbar-scroll-row::-webkit-scrollbar {
+    display: none;
+  }
+  .map-layer-pills-clean,
   .map-filter-pills-clean {
-    justify-content: flex-start;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+  .clean-pill {
+    padding: 3px 7px;
+    font-size: 0.68rem;
+    border-radius: 6px;
+  }
+  .clean-pill.layer-pill {
+    padding: 3px 6px;
+    font-size: 0.68rem;
+  }
+  .map-bottom-bar-clean {
+    bottom: 6px;
+    left: 6px;
+    right: 6px;
+    gap: 6px;
+  }
+  .map-legend-clean {
+    padding: 4px 8px;
+    font-size: 0.65rem;
+    gap: 8px;
+    border-radius: 7px;
+  }
+  .map-open-gis-tag {
+    padding: 3px 7px;
+    font-size: 0.62rem;
+    border-radius: 7px;
+  }
+  .map-needs-panel {
+    top: auto !important;
+    bottom: 40px !important;
+    right: 6px !important;
+  }
+  .map-needs-panel.expanded {
+    width: calc(100% - 12px) !important;
+    right: 6px !important;
+    bottom: 36px !important;
+    max-height: 50vh !important;
+  }
+  .map-needs-pill-trigger {
+    padding: 5px 9px;
+    font-size: 0.72rem;
+    gap: 5px;
+  }
+  /* Mode header bar */
+  .map-mode-header-bar {
+    top: 6px;
+    left: 6px;
+    right: 6px;
+    padding: 4px 6px;
+    gap: 4px;
+    border-radius: 8px;
+  }
+  .btn-mode-tab {
+    padding: 4px 8px;
+    font-size: 0.7rem;
+    gap: 3px;
+  }
+  .mode-summary-item {
+    font-size: 0.66rem;
+    padding: 2px 6px;
+    gap: 3px;
+  }
+  /* Simple toolbar */
+  .map-toolbar-simple {
+    top: 50px;
+    left: 6px;
+    right: 6px;
+    padding: 5px 6px;
+    gap: 4px;
+    border-radius: 8px;
+  }
+  .btn-simple-chip {
+    padding: 3px 7px;
+    font-size: 0.68rem;
+  }
+  .btn-quick-point {
+    padding: 3px 7px;
+    font-size: 0.66rem;
+  }
+  /* Floating card */
+  .map-simple-floating-card {
+    bottom: 30px;
+    left: 6px;
+    right: 6px;
+    padding: 8px 10px;
+    gap: 5px;
+    border-radius: 10px;
+  }
+  .floating-card-title {
+    font-size: 0.85rem;
+  }
+  .metric-pill {
+    padding: 3px 4px;
+  }
+  .metric-pill strong {
+    font-size: 0.78rem;
+  }
+  .metric-pill small {
+    font-size: 0.6rem;
   }
 }
 
 /* ============================================================
-   PANEL KECIL: POSKO PALING MEMBUTUHKAN LOGISTIK
+   PANEL MINIMALIS: POSKO PALING MEMBUTUHKAN LOGISTIK
    ============================================================ */
 .map-needs-panel {
   position: absolute;
-  top: 75px;
+  top: 80px;
   right: 14px;
-  width: 310px;
-  max-width: calc(100% - 28px);
-  background: var(--surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.16);
-  z-index: 999;
-  overflow: hidden;
-  backdrop-filter: blur(12px);
+  z-index: 1002;
+  pointer-events: auto;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-[data-theme='dark'] .map-needs-panel {
-  background: rgba(15, 23, 42, 0.92);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
-}
-
+/* STATE COLLAPSED: Dedicated clean touchable pill trigger */
 .map-needs-panel.collapsed {
   width: auto;
+}
+
+.map-needs-pill-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1.5px solid var(--border-subtle);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  color: var(--text-main);
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+  user-select: none;
+  touch-action: manipulation;
+  outline: none;
+}
+
+.map-needs-pill-trigger:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  border-color: #0284c7;
+  background: var(--surface-hover);
+}
+
+.map-needs-pill-trigger:active {
+  transform: scale(0.96);
+}
+
+[data-theme='dark'] .map-needs-pill-trigger {
+  background: #0f172a;
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+  color: #f8fafc;
+}
+
+.map-needs-pill-trigger .needs-arrow-icon {
+  color: var(--text-muted);
+  margin-left: 2px;
+}
+
+/* STATE EXPANDED: Clean modal card */
+.map-needs-panel.expanded {
+  width: 320px;
+  max-width: calc(100% - 28px);
+  background: var(--surface);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 16px;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme='dark'] .map-needs-panel.expanded {
+  background: rgba(15, 23, 42, 0.95);
+  border-color: rgba(255, 255, 255, 0.15);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.55);
+}
+
+.needs-expanded-wrap {
+  display: flex;
+  flex-direction: column;
 }
 
 .needs-panel-header {
@@ -1179,21 +1315,22 @@
   padding: 10px 14px;
   background: var(--surface-hover);
   border-bottom: 1px solid var(--border-subtle);
-  cursor: pointer;
   user-select: none;
+  gap: 8px;
 }
 
 .needs-panel-title {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.84rem;
+  gap: 6px;
+  font-size: 0.82rem;
   font-weight: 800;
   color: var(--text-main);
+  white-space: nowrap;
 }
 
 .needs-title-icon {
-  color: #38bdf8;
+  color: #0284c7;
   flex-shrink: 0;
 }
 
@@ -1203,10 +1340,17 @@
   font-size: 0.68rem;
   font-weight: 850;
   background: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
+  color: #dc2626;
   border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
+.needs-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn-dismiss-needs-panel,
 .btn-toggle-needs-panel {
   background: transparent;
   border: none;
@@ -1215,8 +1359,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 3px;
+  padding: 4px;
   border-radius: 6px;
+  transition: all 0.15s ease;
+}
+
+.btn-dismiss-needs-panel:hover {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
 }
 
 .btn-toggle-needs-panel:hover {
@@ -1227,7 +1377,7 @@
 .needs-panel-content {
   display: flex;
   flex-direction: column;
-  max-height: 280px;
+  max-height: 270px;
   overflow-y: auto;
 }
 
@@ -1343,3 +1493,455 @@
   background: #0284c7;
   color: #ffffff;
 }
+
+/* Responsive Map Styles — TIGHT mobile (hemat layar HP) */
+@media (max-width: 768px) {
+  .disaster-map-wrapper {
+    height: clamp(300px, 44vh, 380px);
+    border-radius: 10px;
+  }
+  .map-toolbar-clean {
+    top: 5px;
+    left: 5px;
+    right: 5px;
+    padding: 4px 5px;
+    gap: 3px;
+    border-radius: 7px;
+  }
+  .map-search-box-clean {
+    min-width: 100px;
+    padding: 3px 6px;
+    gap: 4px;
+  }
+  .map-search-box-clean input {
+    font-size: 0.74rem;
+  }
+  .map-layer-pills-clean {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 1px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .map-layer-pill,
+  .clean-pill.layer-pill {
+    padding: 2px 6px;
+    font-size: 0.66rem;
+    flex-shrink: 0;
+  }
+  .btn-reset-map-view {
+    padding: 2px 6px;
+    font-size: 0.66rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .disaster-map-wrapper {
+    height: clamp(260px, 38vh, 320px);
+  }
+  .map-toolbar-clean {
+    gap: 2px;
+    padding: 3px 4px;
+  }
+  .map-search-box-clean {
+    min-width: 80px;
+  }
+  .btn-search-go {
+    padding: 2px 5px;
+    font-size: 0.66rem;
+  }
+}
+
+/* ==========================================================================
+   PETA RAWAN BENCANA (AMBANG BATAS TINGKAT RW 300 - 500 METER)
+   ========================================================================== */
+
+/* Filter Pill di Toolbar Atas */
+.clean-pill.pill-hazard {
+  color: #7c2d12;
+  background: #ffedd5;
+  border-color: #fdba74;
+  font-weight: 700;
+}
+
+.clean-pill.pill-hazard.active {
+  background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+  color: #ffffff;
+  border-color: #9a3412;
+  box-shadow: 0 2px 8px rgba(234, 88, 12, 0.35);
+}
+
+/* Custom Hazard Pin Badge di Tengah Lingkaran */
+.hazard-badge-div {
+  background: transparent;
+  border: none;
+}
+
+.custom-hazard-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+  transform: translate(-10%, -10%);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  backdrop-filter: blur(4px);
+}
+
+.custom-hazard-badge:hover {
+  transform: translate(-10%, -15%) scale(1.05);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.custom-hazard-badge.badge-awas {
+  background: rgba(220, 38, 38, 0.92);
+  color: #ffffff;
+  border: 1.5px solid #ffffff;
+  animation: pulseHazardAwas 2.2s infinite ease-in-out;
+}
+
+.custom-hazard-badge.badge-siaga {
+  background: rgba(234, 88, 12, 0.92);
+  color: #ffffff;
+  border: 1.5px solid #ffffff;
+}
+
+.custom-hazard-badge.badge-waspada {
+  background: rgba(202, 138, 4, 0.92);
+  color: #ffffff;
+  border: 1.5px solid #ffffff;
+}
+
+@keyframes pulseHazardAwas {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+  }
+}
+
+.hazard-badge-icon {
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.hazard-badge-level {
+  font-weight: 800;
+  letter-spacing: -0.2px;
+}
+
+.hazard-badge-count {
+  background: rgba(255, 255, 255, 0.25);
+  padding: 1px 5px;
+  border-radius: 6px;
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+/* Hazard Popup Box & Mitigation Box */
+.hazard-popup-card {
+  border-top: 3px solid #ea580c;
+}
+
+.hazard-mitigation-box {
+  background: #fff7ed;
+  border: 1px solid #ffedd5;
+  border-left: 3px solid #ea580c;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-top: 8px;
+}
+
+.mitigation-title {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #9a3412;
+  margin-bottom: 3px;
+}
+
+.mitigation-text {
+  font-size: 0.72rem;
+  color: #7c2d12;
+  line-height: 1.35;
+  margin: 0 0 4px 0;
+}
+
+.mitigation-shelter {
+  font-size: 0.7rem;
+  color: #431407;
+  margin-top: 3px;
+}
+
+/* Legenda Hazard di Bar Bawah */
+.leg-hazard-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 6px;
+  border-left: 1px solid var(--border-subtle, #e2e8f0);
+}
+
+.leg-hazard-title {
+  font-weight: 700;
+  font-size: 0.72rem;
+  color: var(--text-main, #334155);
+}
+
+.hazard-leg-dot {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--surface-hover, #f8fafc);
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  cursor: default;
+}
+
+.hazard-leg-dot.dot-awas {
+  color: #b91c1c;
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.hazard-leg-dot.dot-siaga {
+  color: #c2410c;
+  border-color: #ffedd5;
+  background: #fff7ed;
+}
+
+.hazard-leg-dot.dot-waspada {
+  color: #a16207;
+  border-color: #fef9c3;
+  background: #fefce8;
+}
+
+/* ============================================================
+   ACTIVE VOLCANO LAYER & PIN STYLES (PVMBG MAGMA INDONESIA)
+   ============================================================ */
+
+.volcano-marker-wrapper {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.volcano-pin {
+  border-radius: 50% !important;
+  transform: none !important;
+  width: 34px !important;
+  height: 34px !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(220, 38, 38, 0.45);
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.volcano-marker-wrapper:hover .volcano-pin {
+  transform: scale(1.22) !important;
+}
+
+.volcano-emoji {
+  font-size: 17px;
+  line-height: 1;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+}
+
+.pulse-awas {
+  animation: radarWaveAwas 1.5s infinite ease-out !important;
+}
+
+.pulse-siaga {
+  animation: radarWaveSiaga 2s infinite ease-out !important;
+}
+
+@keyframes radarWaveAwas {
+  0% { transform: scale(0.6); opacity: 0.95; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+
+@keyframes radarWaveSiaga {
+  0% { transform: scale(0.6); opacity: 0.85; }
+  100% { transform: scale(2.0); opacity: 0; }
+}
+
+.clean-pill.pill-posko {
+  background: #f0fdf4;
+  color: #15803d;
+  border-color: #bbf7d0;
+  font-weight: 750;
+}
+
+.clean-pill.pill-posko:hover {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.clean-pill.pill-posko.active {
+  background: #16a34a !important;
+  color: #ffffff !important;
+  border-color: #16a34a !important;
+  box-shadow: 0 2px 10px rgba(22, 163, 74, 0.35);
+}
+
+.clean-pill.pill-faskes {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+  font-weight: 750;
+}
+
+.clean-pill.pill-faskes:hover {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.clean-pill.pill-faskes.active {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
+}
+
+.clean-pill.pill-volcano {
+  background: #fef2f2;
+  color: #dc2626;
+  border-color: #fecaca;
+  font-weight: 750;
+}
+
+.clean-pill.pill-volcano:hover {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.clean-pill.pill-volcano.active {
+  background: #dc2626 !important;
+  color: #ffffff !important;
+  border-color: #dc2626 !important;
+  box-shadow: 0 2px 10px rgba(220, 38, 38, 0.35);
+}
+
+.leg-dot.dot-volcano {
+  background: #dc2626;
+  border-radius: 50%;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  box-shadow: 0 0 6px rgba(220, 38, 38, 0.8);
+}
+
+.volcano-popup-card .popup-badge.level-4-awas {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.volcano-popup-card .popup-badge.level-3-siaga {
+  background: #ea580c;
+  color: #ffffff;
+}
+
+.volcano-popup-card .popup-badge.level-2-waspada {
+  background: #ca8a04;
+  color: #ffffff;
+}
+
+.popup-vona-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #ffedd5;
+  color: #9a3412;
+  border: 1px solid #fdba74;
+}
+
+.volcano-mitigation-box {
+  background: #fef2f2;
+  border: 1px solid #fee2e2;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-top: 8px;
+  font-size: 0.78rem;
+}
+
+.volcano-mitigation-box .mitigation-title {
+  font-weight: 750;
+  color: #991b1b;
+  margin-bottom: 3px;
+}
+
+.volcano-mitigation-box .mitigation-text {
+  color: #450a0a;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.volcano-mitigation-box .mitigation-shelter {
+  margin-top: 6px;
+  font-size: 0.73rem;
+  color: #7f1d1d;
+  border-top: 1px dashed #fecaca;
+  padding-top: 4px;
+}
+
+/* Reopen Button for Dismissed Needs Panel */
+.map-reopen-pill {
+  background: var(--surface);
+  border: 1.5px solid rgba(2, 132, 199, 0.45);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.15);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.map-reopen-pill:hover {
+  border-color: #0284c7;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 22px rgba(2, 132, 199, 0.25);
+}
+
+.reopen-badge {
+  background: linear-gradient(135deg, #0284c7, #0369a1);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+[data-theme='dark'] .map-reopen-pill {
+  background: #0f172a;
+  border-color: rgba(56, 189, 248, 0.4);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+  color: #f8fafc;
+}
+
+.clean-pill.pill-posko-kritis {
+  background: rgba(2, 132, 199, 0.1);
+  border-color: rgba(2, 132, 199, 0.35);
+  color: #0284c7;
+  font-weight: 750;
+}
+
+.clean-pill.pill-posko-kritis:hover,
+.clean-pill.pill-posko-kritis.active {
+  background: linear-gradient(135deg, #0284c7, #0369a1);
+  border-color: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(2, 132, 199, 0.3);
+}
+

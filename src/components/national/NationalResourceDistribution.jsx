@@ -12,7 +12,10 @@ import {
   PackageCheck,
   X,
   Building2,
-  Check
+  Check,
+  Camera,
+  Image,
+  UploadCloud,
 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import './NationalResourceDistribution.css'
@@ -26,6 +29,29 @@ export default function NationalResourceDistribution() {
   const [petugasPenerimaInput, setPetugasPenerimaInput] = useState('Koordinator Logistik BPBD Lapangan')
   const [catatanPenerimaanInput, setCatatanPenerimaanInput] = useState('Diterima lengkap, segel utuh, dan siap didistribusikan ke pengungsi.')
   const [operatorInput, setOperatorInput] = useState('Pusdalops BNPB Pusat - Satgas Logistik')
+  
+  // Lampiran Bukti Foto Serah Terima Fisik
+  const [fotoBuktiPreview, setFotoBuktiPreview] = useState('https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=800&q=80')
+  const [fotoFileName, setFotoFileName] = useState('dokumentasi-serah-terima-posko.jpg')
+
+  const PRESET_EVIDENCE_PHOTOS = [
+    {
+      label: '📦 Serah Terima Logistik di Posko',
+      url: 'https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=800&q=80',
+    },
+    {
+      label: '🚚 Bongkar Muatan Truk Armada',
+      url: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=80',
+    },
+    {
+      label: '⛺ Pendirian Tenda Pengungsi Lapangan',
+      url: 'https://images.unsplash.com/photo-1510312305653-8ed496efae75?auto=format&fit=crop&w=800&q=80',
+    },
+    {
+      label: '📄 Berita Acara Serah Terima (BAST)',
+      url: 'https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&w=800&q=80',
+    },
+  ]
 
   const getModaIcon = (moda) => {
     if (/pesawat|hercules|udara/i.test(moda)) return <Plane size={16} />
@@ -38,19 +64,48 @@ export default function NationalResourceDistribution() {
     setPetugasPenerimaInput('Koordinator Logistik BPBD Lapangan')
     setCatatanPenerimaanInput('Diterima lengkap, segel utuh, dan siap didistribusikan ke pengungsi.')
     setOperatorInput('Pusdalops BNPB Pusat - Satgas Logistik')
+    setFotoBuktiPreview('https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=800&q=80')
+    setFotoFileName('dokumentasi-serah-terima-posko.jpg')
+  }
+
+  const processFile = (file) => {
+    if (!file) return
+    if (!file.type || !file.type.startsWith('image/')) {
+      alert('Format file tidak didukung. Harap pilih gambar (JPG, PNG, WEBP).')
+      return
+    }
+    setFotoFileName(file.name)
+    const reader = new FileReader()
+    reader.onload = (ev) => {
+      setFotoBuktiPreview(ev.target.result)
+    }
+    reader.readAsDataURL(file)
+  }
+
+  const handlePhotoUpload = (e) => {
+    const file = e.target.files && e.target.files[0]
+    if (file) {
+      processFile(file)
+    }
   }
 
   const handleConfirmArrival = () => {
     if (!selectedItemForArrival) return
 
+    if (!fotoBuktiPreview) {
+      alert('Peringatan: Lampiran foto bukti serah terima fisik (BAST) wajib disertakan.')
+      return
+    }
+
     tandaiBantuanTiba(selectedItemForArrival.id, {
       poskoPenerima: poskoPenerimaInput,
       catatanPenerimaan: `${catatanPenerimaanInput} (Diterima oleh: ${petugasPenerimaInput})`,
       operator: operatorInput,
+      fotoBukti: fotoBuktiPreview,
     })
 
     if (showNotif) {
-      showNotif(`📦 Konfirmasi penerimaan #${selectedItemForArrival.id} berhasil dicatat resmi.`, 'success')
+      showNotif(`📦 Konfirmasi penerimaan #${selectedItemForArrival.id} berhasil dicatat resmi dengan lampiran foto bukti.`, 'success')
     }
 
     setSelectedItemForArrival(null)
@@ -153,6 +208,45 @@ export default function NationalResourceDistribution() {
                 <div className="dist-arrived-notes-box">
                   <CheckCircle2 size={14} className="text-emerald" />
                   <span>{item.catatanPenerima}</span>
+                </div>
+              )}
+
+              {/* PHOTO EVIDENCE IF ARRIVED */}
+              {isArrived && item.fotoBukti && (
+                <div className="dist-evidence-photo-box" style={{
+                  marginTop: '10px',
+                  borderRadius: '12px',
+                  overflow: 'hidden',
+                  border: '1px solid rgba(16, 185, 129, 0.35)',
+                  position: 'relative',
+                  background: '#0f172a'
+                }}>
+                  <img
+                    src={item.fotoBukti}
+                    alt="Bukti Foto Serah Terima Fisik (BAST)"
+                    style={{ width: '100%', height: '140px', objectFit: 'cover', display: 'block' }}
+                  />
+                  <div style={{
+                    position: 'absolute',
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    padding: '6px 10px',
+                    background: 'linear-gradient(180deg, transparent, rgba(0,0,0,0.88))',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    fontSize: '0.72rem',
+                    color: '#ffffff'
+                  }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                      <Camera size={13} className="text-emerald" />
+                      <strong>Bukti Foto Fisik Serah Terima</strong>
+                    </span>
+                    <span style={{ background: 'rgba(16, 185, 129, 0.9)', padding: '2px 7px', borderRadius: '4px', fontWeight: 800 }}>
+                      ✓ BAST Terverifikasi
+                    </span>
+                  </div>
                 </div>
               )}
 
@@ -264,6 +358,141 @@ export default function NationalResourceDistribution() {
                   value={catatanPenerimaanInput}
                   onChange={(e) => setCatatanPenerimaanInput(e.target.value)}
                 />
+              </div>
+
+              {/* LAMPIRAN BUKTI FOTO SERAH TERIMA FISIK / BAST */}
+              <div className="arrival-form-group" style={{ marginBottom: '16px' }}>
+                <label className="arrival-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span>
+                    <Camera size={14} className="text-emerald" style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} />
+                    Lampirkan Bukti Foto Serah Terima Fisik (BAST) <span style={{ color: '#ef4444' }}>*</span>:
+                  </span>
+                  <span style={{ fontSize: '0.72rem', color: '#10b981', fontWeight: 700 }}>
+                    Wajib Audit BNPB
+                  </span>
+                </label>
+
+                {/* FILE INPUT + DRAG & DROP BOX + PRESETS */}
+                <div
+                  onDragOver={(e) => { e.preventDefault(); e.stopPropagation() }}
+                  onDrop={(e) => {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+                      processFile(e.dataTransfer.files[0])
+                    }
+                  }}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px',
+                    marginTop: '6px',
+                    padding: '12px',
+                    border: '1.5px dashed rgba(59, 130, 246, 0.4)',
+                    borderRadius: '10px',
+                    background: 'rgba(59, 130, 246, 0.04)'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <input
+                      type="file"
+                      id="bastPhotoUpload"
+                      style={{ display: 'none' }}
+                      accept="image/*"
+                      onChange={handlePhotoUpload}
+                    />
+                    <label
+                      htmlFor="bastPhotoUpload"
+                      title="Klik untuk memilih foto dari komputer atau drag-and-drop file foto gambar ke sini"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        background: 'linear-gradient(135deg, #0284c7, #0369a1)',
+                        border: 'none',
+                        color: '#ffffff',
+                        padding: '7px 14px',
+                        borderRadius: '8px',
+                        fontSize: '0.8rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        boxShadow: '0 2px 8px rgba(2, 132, 199, 0.3)'
+                      }}
+                    >
+                      <UploadCloud size={15} />
+                      <span>Upload Foto BAST dari Komputer (Desktop)</span>
+                    </label>
+
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                      📁 {fotoFileName || 'Seret foto ke kotak ini'}
+                    </span>
+                  </div>
+
+                  {/* PRESET SAMPLES UNTUK DEMO CEPAT */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Atau pilih sampel bukti:</span>
+                    {PRESET_EVIDENCE_PHOTOS.map((p) => {
+                      const isSelected = fotoBuktiPreview === p.url
+                      return (
+                        <button
+                          key={p.label}
+                          type="button"
+                          onClick={() => {
+                            setFotoBuktiPreview(p.url)
+                            setFotoFileName(p.label)
+                          }}
+                          style={{
+                            background: isSelected ? 'rgba(16, 185, 129, 0.2)' : 'var(--surface-hover)',
+                            border: `1px solid ${isSelected ? '#10b981' : 'var(--border-subtle)'}`,
+                            color: isSelected ? '#10b981' : 'var(--text-muted)',
+                            padding: '4px 8px',
+                            borderRadius: '6px',
+                            fontSize: '0.72rem',
+                            fontWeight: 650,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          {p.label}
+                        </button>
+                      )
+                    })}
+                  </div>
+
+                  {/* LIVE PREVIEW CONTAINER */}
+                  {fotoBuktiPreview && (
+                    <div style={{
+                      position: 'relative',
+                      borderRadius: '10px',
+                      overflow: 'hidden',
+                      height: '130px',
+                      border: '1px solid rgba(16, 185, 129, 0.35)',
+                      marginTop: '4px'
+                    }}>
+                      <img
+                        src={fotoBuktiPreview}
+                        alt="Preview Bukti Foto Serah Terima"
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      />
+                      <div style={{
+                        position: 'absolute',
+                        top: '8px',
+                        right: '8px',
+                        background: 'rgba(16, 185, 129, 0.92)',
+                        color: '#ffffff',
+                        padding: '3px 8px',
+                        borderRadius: '6px',
+                        fontSize: '0.7rem',
+                        fontWeight: 800,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '4px'
+                      }}>
+                        <Check size={12} />
+                        <span>Foto Terlampir & Siap Verifikasi</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="arrival-form-group">

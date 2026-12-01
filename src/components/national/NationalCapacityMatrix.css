@@ -65,16 +65,19 @@
   background: var(--surface);
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
-  overflow: hidden;
+  overflow: visible;
   box-shadow: var(--shadow-sm);
 }
 
 .table-responsive-wrapper {
   overflow-x: auto;
+  border-radius: 16px;
+  -webkit-overflow-scrolling: touch;
 }
 
 .capacity-table {
   width: 100%;
+  min-width: 1100px;
   border-collapse: collapse;
   text-align: left;
   font-size: 0.82rem;

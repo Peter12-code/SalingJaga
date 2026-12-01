@@ -150,6 +150,29 @@
   }
 }
 
+.posko-formula-ribbon {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 24px;
+  background: color-mix(in srgb, #10b981 8%, var(--surface));
+  border-bottom: 1px solid rgba(16, 185, 129, 0.22);
+  font-size: 0.78rem;
+  color: var(--text-main, #1e293b);
+  line-height: 1.45;
+}
+
+.posko-formula-ribbon .formula-icon {
+  color: #10b981;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.posko-formula-ribbon .formula-highlight {
+  color: #059669;
+}
+
 .metric-card-posko {
   display: flex;
   align-items: center;
@@ -261,13 +284,27 @@
 
 .posko-grid-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: 16px;
 }
 
 @media (max-width: 600px) {
+  .posko-modal-backdrop {
+    padding: 8px;
+  }
+  .posko-modal-container {
+    max-height: 95vh;
+    border-radius: 14px;
+  }
+  .posko-modal-header {
+    padding: 14px 16px;
+  }
+  .posko-cards-scroll {
+    padding: 14px 16px;
+  }
   .posko-grid-cards {
     grid-template-columns: 1fr;
+    gap: 12px;
   }
 }
 
@@ -457,10 +494,19 @@
 /* Card Actions */
 .posko-card-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1.35fr 1fr;
   gap: 8px;
-  padding-top: 6px;
+  padding-top: 8px;
   border-top: 1px solid var(--border-subtle, #f1f5f9);
+}
+
+@media (max-width: 640px) {
+  .posko-card-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+  .btn-posko-manage-capacity {
+    grid-column: span 2;
+  }
 }
 
 .btn-posko-view-map {
@@ -468,7 +514,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 8px 12px;
+  padding: 8px 10px;
   background: #eff6ff;
   border: 1px solid rgba(59, 130, 246, 0.25);
   color: #2563eb;
@@ -483,12 +529,33 @@
   background: #dbeafe;
 }
 
-.btn-posko-supply-logistics {
+.btn-posko-manage-capacity {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   padding: 8px 12px;
+  background: #ecfdf5;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #047857;
+  border-radius: 8px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.btn-posko-manage-capacity:hover {
+  background: #d1fae5;
+  border-color: #10b981;
+}
+
+.btn-posko-supply-logistics {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
   background: #f5f3ff;
   border: 1px solid rgba(139, 92, 246, 0.25);
   color: #7c3aed;
@@ -538,4 +605,357 @@
 .posko-empty-state h4 {
   margin: 8px 0 4px;
   color: var(--text-main, #0f172a);
+}
+
+/* ==============================================================
+   SUB-MODAL: KELOLA KAPASITAS & PENGUNGSIAN POSKO (BPBD)
+   ============================================================== */
+.posko-edit-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 15, 29, 0.85);
+  backdrop-filter: blur(10px);
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: poskoFadeIn 0.18s ease-out;
+}
+
+.posko-edit-modal-box {
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.12));
+  border-radius: 18px;
+  width: 100%;
+  max-width: 580px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.35);
+  animation: poskoSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.posko-edit-modal-header {
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border-subtle, #e2e8f0);
+  background: color-mix(in srgb, var(--surface) 95%, #f8fafc);
+}
+
+.posko-edit-header-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.posko-edit-icon-tag {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  color: #059669;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.posko-edit-main-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text-main, #0f172a);
+}
+
+.posko-edit-sub-title {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+  color: var(--text-muted, #64748b);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.posko-edit-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  background: var(--surface-hover, #f1f5f9);
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.7rem;
+  color: #059669;
+  font-weight: 700;
+}
+
+.posko-edit-close-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted, #64748b);
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.posko-edit-close-btn:hover {
+  background: var(--surface-hover, #f1f5f9);
+  color: var(--text-main, #0f172a);
+}
+
+.posko-edit-form {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+/* Live Calc Banner */
+.posko-live-calc-banner {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1.2fr;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 14px;
+  background: color-mix(in srgb, #10b981 7%, var(--surface-hover, #f8fafc));
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.calc-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.calc-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted, #64748b);
+  text-transform: uppercase;
+}
+
+.calc-val {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--text-main, #0f172a);
+}
+
+.calc-operator {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--text-muted, #94a3b8);
+}
+
+/* Simulation Progress */
+.posko-edit-sim-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sim-progress-bar {
+  height: 9px;
+  background: var(--surface-hover, #e2e8f0);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.sim-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.sim-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted, #64748b);
+}
+
+/* Field Groups */
+.posko-edit-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.posko-edit-label {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.label-bold {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--text-main, #0f172a);
+}
+
+.posko-edit-hint {
+  font-size: 0.7rem;
+  color: var(--text-muted, #64748b);
+}
+
+.posko-input-with-stepper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.posko-number-input {
+  width: 100%;
+  padding: 10px 60px 10px 14px;
+  border: 1px solid var(--border-subtle, #cbd5e1);
+  border-radius: 10px;
+  background: var(--surface, #ffffff);
+  color: var(--text-main, #0f172a);
+  font-size: 1.05rem;
+  font-weight: 800;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.posko-number-input:focus {
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+}
+
+.unit-suffix {
+  position: absolute;
+  right: 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted, #64748b);
+  pointer-events: none;
+}
+
+.posko-quick-adjust-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+.quick-adjust-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted, #64748b);
+  margin-right: 2px;
+}
+
+.btn-quick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  background: var(--surface-hover, #f1f5f9);
+  border: 1px solid var(--border-subtle, #cbd5e1);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-main, #334155);
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.btn-quick-chip:hover {
+  background: #e2e8f0;
+  border-color: #94a3b8;
+  transform: translateY(-1px);
+}
+
+.btn-quick-chip.green {
+  background: #ecfdf5;
+  border-color: rgba(16, 185, 129, 0.3);
+  color: #047857;
+}
+
+.btn-quick-chip.green:hover {
+  background: #d1fae5;
+}
+
+.btn-quick-chip.orange {
+  background: #fffbeb;
+  border-color: rgba(245, 158, 11, 0.3);
+  color: #b45309;
+}
+
+.btn-quick-chip.orange:hover {
+  background: #fef3c7;
+}
+
+.posko-textarea-input {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--border-subtle, #cbd5e1);
+  border-radius: 10px;
+  background: var(--surface, #ffffff);
+  color: var(--text-main, #0f172a);
+  font-size: 0.82rem;
+  font-weight: 500;
+  font-family: inherit;
+  outline: none;
+  resize: vertical;
+}
+
+.posko-textarea-input:focus {
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+}
+
+.posko-edit-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle, #e2e8f0);
+}
+
+.btn-cancel-edit {
+  padding: 9px 18px;
+  background: transparent;
+  border: 1px solid var(--border-subtle, #cbd5e1);
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-muted, #64748b);
+  cursor: pointer;
+}
+
+.btn-cancel-edit:hover {
+  background: var(--surface-hover, #f1f5f9);
+  color: var(--text-main, #0f172a);
+}
+
+.btn-submit-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 20px;
+  background: linear-gradient(135deg, #10b981, #059669);
+  border: none;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+  transition: all 0.15s ease;
+}
+
+.btn-submit-edit:hover {
+  background: linear-gradient(135deg, #059669, #047857);
+  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.4);
+  transform: translateY(-1px);
 }

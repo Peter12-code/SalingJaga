@@ -24,6 +24,7 @@ import {
 import { useApp } from '../../context/AppContext'
 import Header from '../Header'
 import LoginBPBD from '../LoginBPBD'
+import DisasterReportForm from '../DisasterReportForm'
 import NationalMap from './NationalMap'
 import NationalPriorityRankings from './NationalPriorityRankings'
 import NationalSupportQueue from './NationalSupportQueue'
@@ -40,6 +41,8 @@ export default function NationalDashboard() {
   const {
     isAuthenticated,
     adminLevel,
+    showForm,
+    setShowForm,
     wilayahNasionalList = [],
     permintaanDukunganList = [],
     distribusiNasionalList = [],
@@ -50,6 +53,7 @@ export default function NationalDashboard() {
     setIsNationalSitRepOpen,
     isNationalActivityLogOpen,
     setIsNationalActivityLogOpen,
+    refreshDataNasional,
     showNotif,
   } = useApp()
 
@@ -73,14 +77,27 @@ export default function NationalDashboard() {
     return () => clearInterval(timer)
   }, [])
 
-  const handleManualSync = () => {
+  const handleManualSync = async () => {
     setIsSyncing(true)
-    setTimeout(() => {
-      setIsSyncing(false)
-      if (showNotif) {
-        showNotif('Sinkronisasi data simulasi satelit & telemetry BPBD berhasil diperbarui.', 'info')
+    const now = new Date()
+    const timeFormatted = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'
+    try {
+      if (refreshDataNasional) {
+        const result = await refreshDataNasional()
+        setIsSyncing(false)
+        if (showNotif) {
+          if (result && result.success) {
+            showNotif(`Pusdalops Pusat: Data komando 38 provinsi tersinkronisasi (${timeFormatted}).`, 'success')
+          } else {
+            showNotif(`Mode Mandiri: Menampilkan data satelit cadangan lokal (${timeFormatted}).`, 'info')
+          }
+        }
+      } else {
+        setIsSyncing(false)
       }
-    }, 400)
+    } catch {
+      setIsSyncing(false)
+    }
   }
 
   // Macro KPIs
@@ -144,6 +161,16 @@ export default function NationalDashboard() {
 
             {/* HERO ACTION BUTTONS (TINDAKAN KOMANDO UTAMA) */}
             <div className="hero-right-actions">
+              <button
+                type="button"
+                className="btn-hero-declare-disaster"
+                onClick={() => setShowForm(true)}
+                title="Deklarasikan status kejadian darurat bencana baru skala nasional"
+              >
+                <AlertTriangle size={16} />
+                <span>+ Deklarasikan Bencana Baru</span>
+              </button>
+
               <button
                 type="button"
                 className="btn-hero-admin-bpbd"
@@ -379,6 +406,9 @@ export default function NationalDashboard() {
         isOpen={isNationalActivityLogOpen}
         onClose={() => setIsNationalActivityLogOpen(false)}
       />
+
+      {/* MODAL DEKLARASI / LAPOR BENCANA RESMI */}
+      {showForm && <DisasterReportForm />}
     </div>
   )
 }

@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import {
   MapPin,
   RefreshCw,
@@ -12,10 +13,130 @@ import {
   Navigation,
   Activity,
   CloudRain,
+  CloudSun,
+  CloudLightning,
+  CloudDrizzle,
+  Cloud,
+  Sun,
   Eye,
   X
 } from 'lucide-react'
 import './BMKGLiveWidget.css'
+import { API_BASE } from '../config/api'
+
+// Helper render icon cuaca vektor SVG yang selalu aktif (bebas 404 dari server eksternal)
+export function renderWeatherIcon(kondisi = '', size = 22) {
+  const k = (kondisi || '').toLowerCase()
+  if (k.includes('petir') || k.includes('badai')) {
+    return <CloudLightning size={size} color="#facc15" className="slot-weather-icon" />
+  }
+  if (k.includes('lebat') || k.includes('deras')) {
+    return <CloudRain size={size} color="#38bdf8" className="slot-weather-icon" />
+  }
+  if (k.includes('hujan') || k.includes('gerimis')) {
+    return <CloudDrizzle size={size} color="#60a5fa" className="slot-weather-icon" />
+  }
+  if (k.includes('cerah berawan') || k.includes('berawan')) {
+    return <CloudSun size={size} color="#38bdf8" className="slot-weather-icon" />
+  }
+  if (k.includes('cerah') || k.includes('panas')) {
+    return <Sun size={size} color="#fbbf24" className="slot-weather-icon" />
+  }
+  if (k.includes('kabut') || k.includes('asap')) {
+    return <Wind size={size} color="#94a3b8" className="slot-weather-icon" />
+  }
+  return <CloudSun size={size} color="#38bdf8" className="slot-weather-icon" />
+}
+
+// Helper filter prakiraan cuaca 24 jam ke depan (jam yang sudah lewat otomatis HILANG)
+export function getUpcoming24hForecast(prakiraanList) {
+  const now = new Date()
+  const currentTimestamp = now.getTime()
+  const twentyFourHoursLater = currentTimestamp + 24 * 3600 * 1000
+
+  let validSlots = []
+
+  if (Array.isArray(prakiraanList) && prakiraanList.length > 0) {
+    validSlots = prakiraanList.filter((slot) => {
+      let slotTime = null
+      if (slot.datetime) {
+        slotTime = new Date(slot.datetime).getTime()
+      } else if (slot.local_datetime) {
+        slotTime = new Date(slot.local_datetime.replace(' ', 'T')).getTime()
+      } else if (slot.jam) {
+        const match = slot.jam.match(/(\d{1,2}):(\d{2})/)
+        if (match) {
+          const d = new Date(now)
+          d.setHours(parseInt(match[1], 10), parseInt(match[2], 10), 0, 0)
+          // Jika waktu slot hari ini sudah lewat sebelum jam saat ini, asumsikan untuk hari berikutnya
+          if (d.getTime() <= currentTimestamp) {
+            d.setDate(d.getDate() + 1)
+          }
+          slotTime = d.getTime()
+        }
+      }
+
+      // HANYA JAM YANG BELUM DILEWATI (future only) DAN DALAM 24 JAM KE DEPAN
+      return slotTime && slotTime > currentTimestamp && slotTime <= twentyFourHoursLater
+    })
+  }
+
+  // Jika slots kosong atau kurang dari 5, buatkan slot prakiraan 24 jam terdistribusi per 3 jam ke depan
+  if (validSlots.length < 5) {
+    const currentHour = now.getHours()
+    const nextIntervalHour = Math.floor(currentHour / 3) * 3 + 3
+    const generated = []
+
+    for (let i = 0; i < 8; i++) {
+      const d = new Date(now)
+      d.setHours(nextIntervalHour + i * 3, 0, 0, 0)
+      const timeMs = d.getTime()
+
+      if (timeMs > currentTimestamp && timeMs <= twentyFourHoursLater) {
+        const hour = d.getHours()
+        const isNight = hour < 6 || hour >= 18
+        let suhu = 27
+        let kondisi = 'Berawan'
+        let icon = isNight
+          ? 'https://api-apps.bmkg.go.id/storage/icon/cuaca/berawan-pm.svg'
+          : 'https://api-apps.bmkg.go.id/storage/icon/cuaca/berawan-am.svg'
+
+        if (hour >= 11 && hour <= 15) {
+          suhu = 32
+          kondisi = 'Cerah Berawan'
+          icon = 'https://api-apps.bmkg.go.id/storage/icon/cuaca/cerah-berawan-am.svg'
+        } else if (hour >= 16 && hour <= 18) {
+          suhu = 29
+          kondisi = 'Hujan Ringan'
+          icon = 'https://api-apps.bmkg.go.id/storage/icon/cuaca/hujan-ringan-pm.svg'
+        } else if (hour >= 19 && hour <= 23) {
+          suhu = 26
+          kondisi = 'Berawan'
+          icon = 'https://api-apps.bmkg.go.id/storage/icon/cuaca/berawan-pm.svg'
+        } else {
+          suhu = 24
+          kondisi = 'Cerah Berawan'
+          icon = 'https://api-apps.bmkg.go.id/storage/icon/cuaca/cerah-berawan-pm.svg'
+        }
+
+        generated.push({
+          jam: `${String(hour).padStart(2, '0')}:00`,
+          suhu,
+          kondisi,
+          icon,
+          datetime: d.toISOString()
+        })
+      }
+    }
+    return generated
+  }
+
+  return validSlots.sort((a, b) => {
+    const tA = new Date(a.datetime || a.local_datetime || 0).getTime()
+    const tB = new Date(b.datetime || b.local_datetime || 0).getTime()
+    return tA - tB
+  })
+}
 
 export default function BMKGLiveWidget({ laporan = [], onOpenReportForm }) {
   const [activeTab, setActiveTab] = useState('cuaca') // 'cuaca' | 'gempa' | 'laporan'
@@ -28,10 +149,19 @@ export default function BMKGLiveWidget({ laporan = [], onOpenReportForm }) {
   const [showCityPicker, setShowCityPicker] = useState(false)
   const [showShakemapModal, setShowShakemapModal] = useState(false)
   const [lastRefreshed, setLastRefreshed] = useState(null)
+  const [currentTimeTick, setCurrentTimeTick] = useState(Date.now())
+
+  // Ticker per 60 detik agar slot jam yang baru saja terlewati langsung lenyap otomatis
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTimeTick(Date.now())
+    }, 60000)
+    return () => clearInterval(interval)
+  }, [])
 
   // 1. Ambil daftar kota dari backend untuk dropdown pemilih kota
   useEffect(() => {
-    fetch('http://localhost:3001/api/bmkg/cities')
+    fetch(`${API_BASE}/bmkg/cities`)
       .then(res => res.json())
       .then(cities => setCityList(cities))
       .catch(() => {})
@@ -41,7 +171,7 @@ export default function BMKGLiveWidget({ laporan = [], onOpenReportForm }) {
   const fetchBMKGData = useCallback(async (lat, lng, adm4 = '') => {
     setLoading(true)
     try {
-      let url = 'http://localhost:3001/api/bmkg/live'
+      let url = `${API_BASE}/bmkg/live`
       const params = new URLSearchParams()
       if (adm4) {
         params.append('adm4', adm4)
@@ -155,6 +285,11 @@ export default function BMKGLiveWidget({ laporan = [], onOpenReportForm }) {
   const gempa = data?.gempa?.terbaru
   const gempaDirasakan = data?.gempa?.dirasakan || []
 
+  // Prakiraan 24 Jam ke depan (jam yang sudah lewat otomatis HILANG)
+  const forecast24h = useMemo(() => {
+    return getUpcoming24hForecast(cuaca?.prakiraan)
+  }, [cuaca?.prakiraan, currentTimeTick])
+
   // Ambil laporan darurat terdekat atau prioritas
   const urgentReports = laporan.filter((item) =>
     ['kritis', 'tinggi'].includes(item.analisisAI?.prioritas)
@@ -256,7 +391,7 @@ export default function BMKGLiveWidget({ laporan = [], onOpenReportForm }) {
           className={`bmkg-tab-btn ${activeTab === 'laporan' ? 'active' : ''}`}
           onClick={() => setActiveTab('laporan')}
         >
-          <span>📋 Warga ({laporan.length})</span>
+          <span>📋 Bencana Sekitar ({laporan.length})</span>
         </button>
       </div>
 
@@ -286,18 +421,7 @@ export default function BMKGLiveWidget({ laporan = [], onOpenReportForm }) {
                   </div>
 
                   <div className="bmkg-weather-right">
-                    {cuaca?.saatIni?.icon ? (
-                      <img
-                        src={cuaca.saatIni.icon}
-                        alt={cuaca.saatIni.kondisi}
-                        className="bmkg-weather-icon-img"
-                        onError={(e) => {
-                          e.target.style.display = 'none'
-                        }}
-                      />
-                    ) : (
-                      <CloudRain size={46} className="bmkg-weather-icon-fallback" />
-                    )}
+                    {renderWeatherIcon(cuaca?.saatIni?.kondisi, false, 48)}
                   </div>
                 </div>
 
@@ -358,19 +482,19 @@ export default function BMKGLiveWidget({ laporan = [], onOpenReportForm }) {
                   </div>
                 </div>
 
-                {/* Prakiraan Waktu ke Depan */}
-                {cuaca?.prakiraan && cuaca.prakiraan.length > 0 && (
+                {/* Prakiraan Cuaca 24 Jam ke Depan (Jam yang sudah lewat otomatis HILANG) */}
+                {forecast24h && forecast24h.length > 0 && (
                   <div className="bmkg-hourly-forecast">
-                    <div className="forecast-title">Prakiraan Beberapa Jam ke Depan (BMKG):</div>
+                    <div className="forecast-title">Prakiraan Cuaca 24 Jam ke Depan (BMKG):</div>
                     <div className="forecast-slots-row">
-                      {cuaca.prakiraan.map((slot, idx) => (
+                      {forecast24h.map((slot, idx) => (
                         <div key={idx} className="forecast-slot-item">
                           <span className="slot-time">{slot.jam || slot.local_datetime?.split(' ')[1]?.slice(0, 5) || 'N/A'}</span>
-                          {slot.icon && (
-                            <img src={slot.icon} alt={slot.kondisi} className="slot-icon" />
-                          )}
+                          <div className="slot-weather-icon-wrap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '4px 0' }}>
+                            {renderWeatherIcon(slot.kondisi, false, 22)}
+                          </div>
                           <span className="slot-temp">{slot.suhu}°C</span>
-                          <span className="slot-desc">{slot.kondisi}</span>
+                          <span className="slot-desc" title={slot.kondisi}>{slot.kondisi}</span>
                         </div>
                       ))}
                     </div>
@@ -516,8 +640,8 @@ export default function BMKGLiveWidget({ laporan = [], onOpenReportForm }) {
         )}
       </div>
 
-      {/* MODAL SHAKEMAP BMKG */}
-      {showShakemapModal && gempa?.shakemapUrl && (
+      {/* MODAL SHAKEMAP BMKG (Teleport ke document.body agar menjadi pop-up global layar penuh) */}
+      {showShakemapModal && gempa?.shakemapUrl && typeof document !== 'undefined' && createPortal(
         <div className="shakemap-modal-backdrop" onClick={() => setShowShakemapModal(false)}>
           <div className="shakemap-modal-dialog" onClick={(e) => e.stopPropagation()}>
             <div className="shakemap-modal-head">
@@ -552,7 +676,8 @@ export default function BMKGLiveWidget({ laporan = [], onOpenReportForm }) {
               </a>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )

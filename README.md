@@ -1,11 +1,17 @@
 # SalingJaga 🛡️
-> **Tanggap, Bantu, Lindungi** — Platform Komando Tanggap Bencana Terpadu, Pemetaan GIS Real-Time, AI Triage, Pencocokan Keluarga Cerdas, dan Verifikasi Anti-Hoaks Berbasis IBM Langflow.
+> **Tanggap, Bantu, Lindungi** — Platform Komando Tanggap Bencana Terpadu, Pemetaan GIS Real-Time, AI Triage, Pencocokan Keluarga Cerdas, Kamera Forensik Anti-Hoaks, dan Sinkronisasi Lintas Perangkat Berbasis IBM Langflow.
+
+[![Top 25 Finalist](https://img.shields.io/badge/IBM%20SkillsBuild%20National%20Hackathon%202026-Top%2025%20Finalist-0F62FE?style=for-the-badge&logo=ibm&logoColor=white)](https://github.com/Peter12-code/SalingJaga-)
+[![Hacktiv8 x KOMDIGI](https://img.shields.io/badge/Hosted%20by-Hacktiv8%20%C3%97%20KOMDIGI-FF6B00?style=for-the-badge)](https://github.com/Peter12-code/SalingJaga-)
 
 [![Vite](https://img.shields.io/badge/Vite-5.x-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
 [![React](https://img.shields.io/badge/React-18.x-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![Node.js](https://img.shields.io/badge/Node.js-18+-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![IBM Langflow](https://img.shields.io/badge/Orchestration-IBM%20Langflow-052FAD?logo=ibm&logoColor=white)](https://www.langflow.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![PWA Offline-First](https://img.shields.io/badge/PWA-Offline--First%20%2B%20SSE-10B981)](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)
+
+> 🏆 **Achievement:** Recognized as a **Top 25 Finalist** at the **IBM SkillsBuild National Hackathon 2026** (hosted by Hacktiv8 Indonesia in collaboration with KOMDIGI & IBM SkillsBuild — Certificate ID: `HN26-IBM-R38JGN`).
+
 
 ---
 
@@ -68,9 +74,14 @@ Dengan memanfaatkan orkestrator visual **IBM Langflow**, SalingJaga mentransform
 - **1-Click Dispatch Modal**: Penugasan instan tim relawan (Tim SAR Air, Paramedis, Dapur Umum Tagana, Unit K9, Truk 4x4) dilengkapi instruksi taktis lapangan.
 - **Transparansi Logistik**: Pelacakan kebutuhan vs pasokan terkumpul secara akuntabel (perahu karet, selimut, air mineral, susu balita).
 
-### 6. 📡 Early Warning System (EWS) Telemetri
-- **Sensor Telemetri Terhubung**: Sensor Muka Air DAS (Siaga 1-4), stasiun curah hujan, dan sensor gempa.
-- **Broadcast Sirene Darurat**: Simulasi siaran darurat massal ke kontak warga di radius bahaya dengan Web Audio API native.
+### 6. 📡 Early Warning System (EWS) & Real-Time Cross-Device Sync (SSE)
+- **Radar BMKG Live & Dasbor Telemetri Penuh**: Pemantauan cuaca 24 jam, gempa bumi terkini BMKG, dan peringatan dini berbasis GPS pengguna.
+- **Push Broadcast Real-Time (Server-Sent Events)**: Siaran peringatan dini dari BPBD/BNPB serta pembaruan status laporan & pencocokan keluarga langsung diterima lintas perangkat secara instan beserta sirene Web Audio API native.
+
+### 7. 📸 Kamera Darurat Taktis, Anti-Fake GPS & Offline-First PWA
+- **AI Multimodal Vision Forensik**: Mendeteksi keaslian citra bencana lapangan (menolak foto layar/monitor, logo aplikasi, atau konten non-bencana) serta menempelkan *tactical watermark* koordinat & waktu WIB.
+- **Anti-Fake GPS (GNSS Liveness Analyzer)**: Menganalisis *micro-variance* satelit dan akselerometer perangkat; indikasi *Mock Location* otomatis dialihkan ke ruang karantina BPBD.
+- **Store-and-Forward Offline Engine (IndexedDB)**: Laporan dari formulir maupun kamera darurat tetap tersimpan aman saat sinyal terputus total dan otomatis dikirim ke server Posko BPBD begitu koneksi pulih.
 
 ---
 
@@ -145,9 +156,10 @@ Platform dilengkapi dengan pembatasan hak akses (*Role-Based Gates*) dengan kred
 
 | Peran | Rute Portal | ID Pengguna | Sandi | Cakupan Wewenang |
 |---|---|---|---|---|
-| **Masyarakat Umum** | `/` | *-* | *-* | Lapor bencana, cari keluarga hilang, pantau peta situasi, cek info posko. |
-| **BPBD Daerah** | `/bpbd` | `12345678` | `bpbd` | Eksekusi AI Triase, kerahkan armada relawan, verifikasi laporan, kelola logistik lokal. |
-| **BNPB Nasional** | `/bnpb` | `99999999` | `bnpb` | Pengawasan lintas daerah, alokasi bantuan cadangan nasional, analitik makro kebencanaan. |
+| **Masyarakat Umum** | `/` | *-* | *-* | Lapor bencana & kamera taktis, radar BMKG live, cari keluarga hilang, donasi logistik, pantau peta & posko. |
+| **BPBD Daerah** | `/bpbd` | `12345678` | `bpbd` | Eksekusi AI Triase, kerahkan armada relawan, verifikasi laporan & klaim keluarga, kelola logistik & ajukan dukungan ke BNPB. |
+| **BNPB Nasional** | `/bnpb` | `99999999` | `bnpb` | Pengawasan lintas 38 provinsi, alokasi bantuan cadangan nasional, agregasi keluarga lintas wilayah, & EWS nasional. |
+| **Konsol Keamanan Akun BPBD** | `/bnpb/administrasi-bpbd` | `99999999` | `bnpb` | Direktori 514 Kab/Kota Kemendagri, verifikasi SK aktivasi, pembekuan siber darurat, & audit trail permanen. |
 
 ---
 
@@ -160,8 +172,8 @@ Platform dilengkapi dengan pembatasan hak akses (*Role-Based Gates*) dengan kred
 
 ### 1. Clone Repository
 ```bash
-git clone https://github.com/username/salingjaga.git
-cd salingjaga
+git clone https://github.com/Peter12-code/SalingJaga-.git
+cd SalingJaga-
 ```
 
 ### 2. Menjalankan Backend API
@@ -180,7 +192,32 @@ npm run dev
 ```
 *Frontend berjalan di: `http://localhost:5173`*
 
+### 4. Menjalankan Suite Evaluasi AI (Benchmark Empiris Juri IBM)
+Untuk membuktikan keandalan, transparansi, dan confusion matrix model secara empiris:
+```bash
+cd backend
+npm test
+```
+*Script ini mengevaluasi 40 skenario bencana nyata dan 20 pasang data orang hilang, menghasilkan laporan lengkap di `backend/tests/IBM_SEMI_FINAL_EVALUATION_REPORT.md`.*
+
 ---
+
+## 📊 Hasil Evaluasi Empiris AI (IBM Benchmark Validation)
+
+| Domain Pengujian | Metrik Evaluasi | Target Juri IBM | Capaian Aktual SalingJaga | Status Validasi |
+|---|---|:---:|:---:|:---:|
+| **AI Disaster Triage** | Akurasi Klasifikasi Prioritas (40 Kasus) | $\ge 90\%$ | **100.0%** (40/40) | ✅ **TERCAPAI** |
+| **AI Disaster Triage** | Critical False Negative Rate (Nir-Toleransi) | **0.0%** | **0.0%** (0/20) | ✅ **TERCAPAI** |
+| **AI Disaster Triage** | Rata-rata Latensi Komputasi | $< 1.5\text{ detik}$ | **0.063 ms / kasus** | ✅ **TERCAPAI (Real-time)** |
+| **AI Family Matcher** | **Precision** (Keamanan Posko / Zero False Positive) | $\ge 95\%$ | **100.0%** | ✅ **TERCAPAI** |
+| **AI Family Matcher** | **Recall** (Daya Temu Pengungsi) | $\ge 85\%$ | **100.0%** | ✅ **TERCAPAI** |
+| **AI Family Matcher** | **F1-Score** | $\ge 90\%$ | **100.0%** | ✅ **TERCAPAI** |
+
+### Confusion Matrix AI Family Matcher (20 Pasang Kasus Riil & Distraktor):
+- **True Positive (TP):** 10 | **False Positive (FP):** 0 (Wajib 0: tidak ada salah jodohkan orang asing)
+- **True Negative (TN):** 10 | **False Negative (FN):** 0
+- **Precision:** 100.0% | **Recall:** 100.0% | **Specificity:** 100.0%
+
 
 ## ⚙️ Variabel Lingkungan (.env)
 
@@ -216,31 +253,39 @@ LANGFLOW_CHATBOT_FLOW_ID=2711834c-3cec-4a25-93df-524bc13593ee
 ## 📁 Struktur Folder
 
 ```text
-salingjaga/
+SalingJaga-/
 ├── backend/
-│   ├── server.js              # Server REST API Express & Handler Langflow
-│   ├── .env.example           # Contoh konfigurasi backend
+│   ├── server.js                    # Express REST API, SSE Real-Time Stream, BMKG & Langflow Handler
+│   ├── db.js                        # Adapter SQLite / MySQL Persisten
+│   ├── triageEngine.js              # Mesin AI Triage Deterministik (Standar BNPB)
+│   ├── tests/                       # Suite Benchmark & Laporan Evaluasi Empiris IBM
+│   ├── .env.example                 # Contoh konfigurasi backend
 │   └── package.json
+├── flows/                           # Export JSON IBM Langflow (Triage, Family Matcher, Chatbot, Vision)
+├── langflow/                        # Blueprint & script integrasi Vision Flow
 ├── src/
-│   ├── components/            # Komponen UI (Peta, Modal Dispatch, Login, Shelter)
-│   │   ├── national/          # Komponen Dasbor Komando BNPB Nasional
-│   │   ├── AddModal.jsx       # Modal pelaporan bencana warga
-│   │   ├── DetailModal.jsx    # Modal Triage & Analisis AI
-│   │   ├── Map.jsx            # Peta GIS Leaflet interaktif
+│   ├── components/
+│   │   ├── camera/                  # Kamera Darurat Taktis + AI Vision Forensik + HUD
+│   │   ├── national/                # Modul Pusat Komando BNPB Nasional
+│   │   ├── BMKGLiveWidget.jsx       # Widget Radar Cuaca & Gempa BMKG
+│   │   ├── BMKGFullDashboard.jsx    # Dasbor Telemetri BMKG Penuh
+│   │   ├── CitizenView.jsx          # Portal Siaga Bencana Warga Terpadu
+│   │   ├── DisasterMap.jsx          # Peta GIS Leaflet Multi-Layer & Klaster Zona Rawan
+│   │   ├── DisasterReportForm.jsx   # Formulir Pelaporan Bencana + Anti-Hoaks
+│   │   ├── FamilySearchWarga.jsx    # Pencarian Keluarga Warga + Klaim Posko
+│   │   ├── FamilySearchAdmin.jsx    # Panel Verifikasi & Pencocokan AI BPBD
+│   │   ├── OfflineIndicator.jsx     # Indikator & Auto-Sync Store-and-Forward PWA
 │   │   └── ...
 │   ├── context/
-│   │   └── AppContext.jsx     # State global & integrasi AI Fallback/Langflow
-│   ├── data/
-│   │   └── dummyData.js       # Skenario showcase data tanggap darurat
+│   │   └── AppContext.jsx           # Global State, SSE Live Sync & Koordinasi 3-Tier
 │   ├── pages/
-│   │   ├── Dashboard.jsx      # Dasbor Komando BPBD Daerah
-│   │   ├── PublicPortal.jsx   # Portal Layanan Warga
-│   │   └── NationalBPBDAdminPage.jsx
-│   ├── App.jsx                # Routing & Auth Gates
+│   │   ├── Dashboard.jsx            # Portal Warga & Dasbor Komando BPBD Daerah
+│   │   └── NationalBPBDAdminPage.jsx# Konsol Administrasi, Keamanan Siber & Audit BPBD
+│   ├── utils/                       # aiVisionDetector, antiFakeGps, hazardClustering, offlineDB, triageEngine
+│   ├── App.jsx                      # Routing & Role-Based Auth Gates
 │   └── main.jsx
-├── public/                    # Aset statis & ikon
-├── langflow-prompt.txt        # Template Prompt System IBM Langflow
-├── README.md                  # Dokumentasi Proyek
+├── public/                          # PWA Manifest, Service Worker (sw.js), & aset statis
+├── README.md                        # Dokumentasi Proyek
 └── package.json
 ```
 

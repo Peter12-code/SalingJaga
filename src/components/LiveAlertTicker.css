@@ -599,21 +599,36 @@
 }
 
 /* Responsive adjustments */
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .header-ticker-pill {
     max-width: 440px;
+    min-width: 0;
+    margin: 0 8px;
   }
   .ticker-subtitle {
     display: none;
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .header-ticker-pill {
-    order: 3;
-    width: 100%;
-    max-width: 100%;
-    margin: 8px 0 0 0;
+    min-width: 0;
+    max-width: 280px;
+    height: 38px;
+    padding: 3px 8px;
+    margin: 0 6px;
+  }
+  .ticker-badge-text {
+    font-size: 0.65rem;
+  }
+  .ticker-title {
+    font-size: 0.74rem;
+  }
+}
+
+@media (max-width: 580px) {
+  .header-ticker-pill {
+    display: none;
   }
   .situasi-stats-row {
     grid-template-columns: 1fr;

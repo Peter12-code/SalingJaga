@@ -22,7 +22,7 @@ export default function SummaryCards() {
 
   // 2. Tim Tersedia (Status: Siaga (Standby) atau Siap Berangkat)
   const availableTeams = relawanList.filter((r) =>
-    ['siaga (standby)', 'siaga', 'siap berangkat', 'standby'].includes(r.status.toLowerCase())
+    ['siaga (standby)', 'siaga', 'siap berangkat', 'standby'].includes((r.status || '').toLowerCase())
   )
   const availablePersonnel = availableTeams.reduce((sum, r) => sum + Number(r.jumlahPersonel || 0), 0)
 
